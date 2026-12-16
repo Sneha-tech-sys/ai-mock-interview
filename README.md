@@ -8,6 +8,8 @@ web search) and AI scoring of text or spoken answers.
 **Stack:** FastAPI · PostgreSQL 16 + pgvector · Redis · SQLAlchemy 2 (async) · Alembic ·
 OpenAI · React (Vite) + Tailwind
 
+**Documentation:** [docs/](docs/README.md) covers every technology in the stack (backend, database and cache, AI and RAG, frontend, DevOps and deployment).
+
 **Features**
 - **Rated answers with a fixed version:** every answer gets a score out of 10, the rubric
   points covered or missed, *"Your answer, fixed (simple English)"* (your own answer
