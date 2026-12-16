@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { deleteResume, getResume, resumeQuestion, startMock, uploadResume } from "../api/endpoints";
+import ProctorToggle from "../proctoring/ProctorToggle";
 import ErrorMessage from "../components/ErrorMessage";
 import LoadIndicator from "../components/LoadIndicator";
 import { DIFFICULTIES, errorMessage, formatDate } from "../utils/format";
@@ -74,6 +75,7 @@ export default function Resume() {
   const [error, setError] = useState("");
   const [difficulty, setDifficulty] = useState("medium");
   const [numQuestions, setNumQuestions] = useState(5);
+  const [proctored, setProctored] = useState(false);
 
   useEffect(() => {
     getResume()
@@ -109,7 +111,7 @@ export default function Resume() {
 
   const mock = () =>
     run("Setting up your resume interview…", async () => {
-      const first = await startMock({ mode: "resume", difficulty, num_questions: numQuestions });
+      const first = await startMock({ mode: "resume", difficulty, num_questions: numQuestions, proctored });
       navigate(`/mock/${first.session_id}`, { state: { first } });
     });
 
@@ -225,6 +227,7 @@ export default function Resume() {
                 </button>
               </div>
             </div>
+            <ProctorToggle checked={proctored} onChange={setProctored} />
             {resume.suggested_stack.length > 0 && (
               <div className="rounded-xl bg-slate-50 p-4">
                 <p className="text-sm text-slate-700">

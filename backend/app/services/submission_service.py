@@ -21,6 +21,34 @@ from app.services.storage_service import audio_storage_enabled, store_answer_aud
 
 EVAL_BUCKET = "eval"
 MAX_TEXT_CHARS = 5000
+# Answers inside a mock don't use the daily eval quota, so cap retries per question or
+# one session could be used for unlimited (paid) transcription and grading calls.
+MAX_MOCK_ATTEMPTS_PER_QUESTION = 3
+MOCK_ATTEMPT_KEY_TTL_SEC = 2 * 24 * 3600
+
+
+def _mock_attempt_key(session_id: uuid.UUID, question_id: int) -> str:
+    return f"mock_attempts:{session_id}:{question_id}"
+
+
+async def _take_mock_attempt(redis: Redis, session_id: uuid.UUID, question_id: int) -> None:
+    key = _mock_attempt_key(session_id, question_id)
+    count = await redis.incr(key)
+    if count == 1:
+        await redis.expire(key, MOCK_ATTEMPT_KEY_TTL_SEC)
+    if count > MAX_MOCK_ATTEMPTS_PER_QUESTION:
+        await redis.decr(key)
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"You can answer each mock question at most {MAX_MOCK_ATTEMPTS_PER_QUESTION} times. "
+            "Move on to the next one.",
+        )
+
+
+async def _return_mock_attempt(redis: Redis, session_id: uuid.UUID, question_id: int) -> None:
+    key = _mock_attempt_key(session_id, question_id)
+    if int(await redis.get(key) or 0) > 0:
+        await redis.decr(key)
 
 # Formats Whisper accepts. MediaRecorder usually sends audio/webm (Chrome/Firefox) or audio/mp4 (Safari).
 AUDIO_EXTENSIONS = {
@@ -125,6 +153,20 @@ async def submit_answer(
     remaining = None
     if charge:
         remaining = await consume_daily_quota(redis, user.id, EVAL_BUCKET, settings.FREE_TIER_DAILY_EVALS)
+    capped = mock_session_id is not None and user.role != "admin"
+    if capped:
+        await _take_mock_attempt(redis, mock_session_id, question_id)
+
+    async def give_back() -> None:
+        if charge:
+            await refund_daily_quota(redis, user.id, EVAL_BUCKET)
+        if capped:
+            await _return_mock_attempt(redis, mock_session_id, question_id)
+
+    # End the read transaction so its pooled connection is free while the AI works
+    # (transcription + grading take seconds). Holding it would cap concurrent graders at
+    # the pool size and queue everyone else. expire_on_commit=False keeps `question` usable.
+    await db.commit()
 
     ai = get_ai_provider()
     try:
@@ -136,8 +178,7 @@ async def submit_answer(
         answer = transcript if transcript is not None else text
         evaluation, score = await evaluate_answer(ai, question, answer, is_transcript=transcript is not None)
     except (AIServiceError, HTTPException):
-        if charge:
-            await refund_daily_quota(redis, user.id, EVAL_BUCKET)
+        await give_back()
         raise
 
     recent = await attempt_service.recent_scores(db, user.id, question.category_id, limit=2)

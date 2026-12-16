@@ -20,6 +20,12 @@ OpenAI · React (Vite) + Tailwind
   Kubernetes, CI/CD, AWS, Nginx...) and get a mock interview that rotates through them.
 - **Interview from your resume:** upload a PDF, DOCX or TXT resume; you get asked about your
   own projects, stack and experience. Contact details are removed before anything is stored.
+- **Job match:** paste a job posting; see your match score against your resume, the required
+  skills you're missing, and practise a mock interview built for that role (gaps first).
+- **Today's review (spaced repetition):** weak topics come back tomorrow, strong ones after
+  longer and longer gaps, with a daily practice streak.
+- **Proctored mock interviews:** optional camera, microphone, tab-switch and full-screen checks
+  with an integrity score. Analysed on your device; nothing is recorded.
 - **Categories:** Programming Languages, CS Fundamentals, System Design, Frontend, Backend,
   Databases, DevOps & Production, HR.
 - **Notes:** revision notes plus 120 of the most asked Frontend / Backend / Databases /

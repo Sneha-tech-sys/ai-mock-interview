@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { getCategories, startMock } from "../api/endpoints";
+import ProctorToggle from "../proctoring/ProctorToggle";
 import ErrorMessage from "../components/ErrorMessage";
 import LoadIndicator from "../components/LoadIndicator";
 import { DIFFICULTIES, errorMessage } from "../utils/format";
@@ -27,6 +28,7 @@ export default function Stack() {
   });
   const [difficulty, setDifficulty] = useState("medium");
   const [numQuestions, setNumQuestions] = useState(5);
+  const [proctored, setProctored] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
 
@@ -59,7 +61,7 @@ export default function Stack() {
     setStarting(true);
     setError("");
     try {
-      const first = await startMock({ mode: "stack", stack: selection.slice(0, 20), difficulty, num_questions: numQuestions });
+      const first = await startMock({ mode: "stack", stack: selection.slice(0, 20), difficulty, num_questions: numQuestions, proctored });
       navigate(`/mock/${first.session_id}`, { state: { first } });
     } catch (err) {
       setError(errorMessage(err, "Couldn't start the interview."));
@@ -146,6 +148,7 @@ export default function Stack() {
           </select>
           <span className="text-sm text-slate-500">{selection.length} selected</span>
         </div>
+        <ProctorToggle checked={proctored} onChange={setProctored} />
         <button type="button" className="btn-primary w-full py-2.5" disabled={!selection.length} onClick={start}>
           Start mock interview on my stack
         </button>

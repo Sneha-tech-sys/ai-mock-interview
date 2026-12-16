@@ -4,6 +4,7 @@ import { getCategories, startMock } from "../api/endpoints";
 import ErrorMessage from "../components/ErrorMessage";
 import LoadIndicator from "../components/LoadIndicator";
 import useStartQuestion from "../hooks/useStartQuestion";
+import ProctorToggle from "../proctoring/ProctorToggle";
 import { DIFFICULTIES, errorMessage } from "../utils/format";
 
 export default function Category() {
@@ -18,6 +19,7 @@ export default function Category() {
   const [mockStarting, setMockStarting] = useState(false);
   const [mockError, setMockError] = useState("");
   const [useWebSearch, setUseWebSearch] = useState(false);
+  const [proctored, setProctored] = useState(false);
   const { start, loading, message, error } = useStartQuestion();
 
   useEffect(() => {
@@ -53,6 +55,7 @@ export default function Category() {
         num_questions: numQuestions,
         topic: topic.trim() || null,
         use_web_search: useWebSearch,
+        proctored,
       });
       navigate(`/mock/${first.session_id}`, { state: { first } });
     } catch (err) {
@@ -183,6 +186,7 @@ export default function Category() {
             Start {numQuestions}-question mock interview
           </button>
         </div>
+        <ProctorToggle checked={proctored} onChange={setProctored} />
         <ErrorMessage>{mockError}</ErrorMessage>
       </section>
     </div>

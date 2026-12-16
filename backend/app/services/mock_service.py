@@ -16,6 +16,7 @@ from app.models.mock_session import MockSession
 from app.models.question import Category, Question
 from app.models.resume import Resume
 from app.schemas.mock import MockReport, ReportRow
+from app.services.proctoring_service import integrity_for
 from app.services.rag_service import RagService
 from app.services.resume_service import generate_resume_question
 from app.services.scoring import suggest_next_difficulty
@@ -165,6 +166,8 @@ class MockService:
 
         now = datetime.now(UTC)
         report = build_report(session, questions, attempts, now)
+        if getattr(session, "proctored", False):
+            report.integrity = await integrity_for(self.db, session.id)
         session.status = "finished"
         session.finished_at = now
         session.report_json = report.model_dump(mode="json")

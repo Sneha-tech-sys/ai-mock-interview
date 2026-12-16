@@ -8,6 +8,52 @@ import { errorMessage, formatDateTime, formatDuration, scoreBand } from "../util
 
 const DIFFICULTY_LABEL = { easy: "Easy", medium: "Medium", hard: "Hard" };
 
+const INTEGRITY_STYLE = {
+  clean: { label: "Clean", className: "bg-emerald-50 text-emerald-800 ring-emerald-600/20" },
+  review: { label: "Needs review", className: "bg-amber-50 text-amber-900 ring-amber-600/20" },
+  flagged: { label: "Flagged", className: "bg-rose-50 text-rose-800 ring-rose-600/20" },
+};
+
+function IntegritySection({ integrity }) {
+  const style = INTEGRITY_STYLE[integrity.level];
+  return (
+    <section className="card space-y-4" aria-labelledby="integrity-heading">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="integrity-heading" className="text-base font-semibold text-slate-900">Interview integrity</h2>
+        <span className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ring-inset ${style.className}`}>
+          {style.label} · {integrity.score}/100
+        </span>
+      </div>
+      <p className="text-sm text-slate-700">{integrity.note}</p>
+      {integrity.flags.length > 0 ? (
+        <table className="w-full text-left text-sm">
+          <thead className="text-xs text-slate-500">
+            <tr>
+              <th scope="col" className="py-1 font-medium">Signal</th>
+              <th scope="col" className="py-1 text-right font-medium">Times</th>
+              <th scope="col" className="py-1 text-right font-medium">Total time</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {integrity.flags.map((f) => (
+              <tr key={f.type}>
+                <td className="py-1.5 text-slate-800">{f.label}</td>
+                <td className="py-1.5 text-right tabular-nums">{f.count}</td>
+                <td className="py-1.5 text-right tabular-nums text-slate-600">{f.total_ms ? formatDuration(f.total_ms / 1000) : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="text-sm text-slate-500">No integrity signals were detected.</p>
+      )}
+      {integrity.time_away_sec > 0 && (
+        <p className="text-xs text-slate-500">Time away from the interview tab: {formatDuration(integrity.time_away_sec)}.</p>
+      )}
+    </section>
+  );
+}
+
 function Tile({ label, value, hint }) {
   return (
     <div className="rounded-lg bg-slate-50 p-4">
@@ -156,6 +202,8 @@ export default function MockReport() {
           </section>
         )}
       </div>
+
+      {report.integrity && <IntegritySection integrity={report.integrity} />}
 
       <section className="card p-0 print:border-0 print:shadow-none">
         <h2 className="px-5 pt-5 pb-3 text-base font-semibold text-slate-900">Question by question</h2>

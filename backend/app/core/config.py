@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     # Explicit opt-in to run a public demo with the offline provider (no OpenAI key yet).
     ALLOW_OFFLINE_AI: bool = False
     OPENAI_API_KEY: str = ""
+    # Any OpenAI-compatible API. For OpenRouter: https://openrouter.ai/api/v1 and model
+    # names with a vendor prefix (openai/gpt-4o-mini). Empty = api.openai.com.
+    OPENAI_BASE_URL: str = ""
     OPENAI_CHAT_MODEL: str = "gpt-4o-mini"
     OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
     OPENAI_TRANSCRIBE_MODEL: str = "whisper-1"
@@ -65,6 +68,8 @@ class Settings(BaseSettings):
     FREE_TIER_DAILY_MOCKS: int = 3
     # Resume uploads (each one is an AI call to build the profile).
     FREE_TIER_DAILY_RESUME_UPLOADS: int = 5
+    # Job-description analyses per day (one AI call each).
+    FREE_TIER_DAILY_JOB_ANALYSES: int = 10
     MAX_RESUME_MB: int = 5
 
     # Storage

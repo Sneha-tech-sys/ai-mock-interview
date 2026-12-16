@@ -10,6 +10,8 @@ here, where it lives in the code, and how to work with it.
 | [AI and RAG](ai.md) | OpenAI (chat, embeddings, Whisper), Tavily web search, question generation, answer scoring, resume reading, the offline provider |
 | [Frontend](frontend.md) | React 19, Vite, React Router, Tailwind CSS v4, Recharts, Axios, Markdown rendering, ESLint |
 | [DevOps and deployment](devops.md) | Docker, Docker Compose, nginx, GitHub Actions, GHCR, Dependabot, Cloudflare Tunnel, running on a VPS |
+| [Roadmap](ROADMAP.md) | Bugs fixed, proctored interviews, live interviews (online/offline), scaling, security, next features |
+| [Interview prep](INTERVIEW_PREP.md) | Resume bullets and realistic interview questions about this project, with answers |
 
 New to the project? Start with the main [README](../README.md) to get it running, then
 read the architecture below and the guide for the part you're changing.

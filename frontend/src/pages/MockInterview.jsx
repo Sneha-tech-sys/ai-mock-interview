@@ -7,6 +7,9 @@ import LoadIndicator from "../components/LoadIndicator";
 import ReadAloudButton from "../components/ReadAloudButton";
 import ScoreBadge from "../components/ScoreBadge";
 import ScoreCard from "../components/ScoreCard";
+import ProctorCheck from "../proctoring/ProctorCheck";
+import ProctorPanel from "../proctoring/ProctorPanel";
+import useProctoring from "../proctoring/useProctoring";
 import { DIFFICULTY_STYLE, errorMessage, formatDuration } from "../utils/format";
 
 const DEFAULT_BUDGET_SEC = 120;
@@ -82,6 +85,9 @@ function MockInterviewPage({ sessionId }) {
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const prefetched = useRef({});
+  const proctor = useProctoring(sessionId);
+  const proctorEngine = proctor.engine;
+  const proctored = Boolean(current?.proctored);
 
   // Coming back to the page (reload, or from the history list): find where the user was.
   useEffect(() => {
@@ -115,6 +121,10 @@ function MockInterviewPage({ sessionId }) {
     if (current) saveProgress(sessionId, { index: current.index, results });
   }, [current, results, sessionId]);
 
+  useEffect(() => {
+    if (current) proctorEngine?.setQuestionIndex(current.index);
+  }, [current, proctorEngine]);
+
   // Fetch the next question while the user answers this one (it may need generating).
   useEffect(() => {
     if (!current) return;
@@ -131,6 +141,8 @@ function MockInterviewPage({ sessionId }) {
     setPhase("finishing");
     setError("");
     try {
+      // Send every proctoring event first, so the report's integrity section is complete.
+      await proctorEngine?.flush();
       const report = await finishMock(sessionId);
       sessionStorage.removeItem(progressKey(sessionId));
       navigate(`/mock/${sessionId}/report`, { replace: true, state: { report } });
@@ -138,7 +150,7 @@ function MockInterviewPage({ sessionId }) {
       setError(errorMessage(err, "Couldn't finish the interview. Please try again."));
       setPhase(result ? "result" : "answering");
     }
-  }, [navigate, result, sessionId]);
+  }, [navigate, proctorEngine, result, sessionId]);
 
   const advance = useCallback(async () => {
     if (isLast) {
@@ -202,6 +214,8 @@ function MockInterviewPage({ sessionId }) {
     );
   }
   if (!current) return <LoadIndicator message="Loading your mock interview…" />;
+  // Proctored: the check runs again after a reload, since the camera stops with the page.
+  if (proctored && !proctor.started) return <ProctorCheck proctor={proctor} onReady={() => {}} />;
   if (phase === "finishing") return <LoadIndicator message="Putting your report card together…" fullPage />;
 
   const { question, index, total } = current;
@@ -212,6 +226,7 @@ function MockInterviewPage({ sessionId }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
+      {proctored && <ProctorPanel proctor={proctor} />}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -246,15 +261,24 @@ function MockInterviewPage({ sessionId }) {
 
       {phase !== "result" && (
         <div className="card space-y-4">
-          {phase === "submitting" ? (
+          {phase === "submitting" && (
             <LoadIndicator
               message={submitKind === "audio" ? "Transcribing and scoring your answer…" : "Scoring your answer…"}
               detail="The next question is loading in the background."
             />
-          ) : phase === "advancing" ? (
-            <LoadIndicator message="Loading the next question…" />
-          ) : (
-            <AnswerInput key={question.id} maxSeconds={Math.min(600, budget + 60)} onSubmit={submit} />
+          )}
+          {phase === "advancing" && <LoadIndicator message="Loading the next question…" />}
+          {/* Hidden, not unmounted, while scoring: if it fails the recording or typed text is
+              still there to submit again instead of being lost. */}
+          {phase !== "advancing" && (
+            <div hidden={phase === "submitting"}>
+              <AnswerInput
+                key={question.id}
+                maxSeconds={Math.min(600, budget + 60)}
+                onSubmit={submit}
+                onRecordingChange={(on) => proctorEngine?.setAnswering(on)}
+              />
+            </div>
           )}
           <ErrorMessage>{error}</ErrorMessage>
           {phase === "answering" && (

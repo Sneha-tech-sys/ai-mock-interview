@@ -7,6 +7,7 @@ const LINKS = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/stack", label: "My stack" },
   { to: "/resume", label: "Resume" },
+  { to: "/job", label: "Job match" },
   { to: "/history", label: "History" },
   { to: "/analytics", label: "Analytics" },
   { to: "/notes", label: "Notes" },

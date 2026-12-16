@@ -35,6 +35,8 @@ class MockSession(Base):
     num_questions: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("5"))
     topic: Mapped[str | None] = mapped_column(String(100))
     use_web_search: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    # Proctored: the browser watches camera, mic, focus and full screen and reports events.
+    proctored: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     mode: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'category'"))
     # Stack mode: [{"category": slug, "topic": name}, ...], cycled through question by question.
     plan_json: Mapped[list[dict[str, str]] | None] = mapped_column(JSONB)

@@ -51,7 +51,9 @@ class OpenAIProvider(AIProvider):
         s = get_settings()
         if not s.OPENAI_API_KEY:
             raise AIServiceError("OPENAI_API_KEY is not set")
-        self.client = AsyncOpenAI(api_key=s.OPENAI_API_KEY, timeout=60, max_retries=2)
+        self.client = AsyncOpenAI(
+            api_key=s.OPENAI_API_KEY, base_url=s.OPENAI_BASE_URL or None, timeout=60, max_retries=2
+        )
         self.chat_model = s.OPENAI_CHAT_MODEL
         self.embedding_model = s.OPENAI_EMBEDDING_MODEL
         self.embedding_id = f"openai:{s.OPENAI_EMBEDDING_MODEL}"

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { getCategories, getHistory } from "../api/endpoints";
 import ErrorMessage from "../components/ErrorMessage";
 import LoadIndicator from "../components/LoadIndicator";
+import ReviewPlanCard from "../components/ReviewPlanCard";
 import ScoreBadge from "../components/ScoreBadge";
 import { useAuth } from "../context/AuthContext";
 import { dayStreak, errorMessage, formatDateTime } from "../utils/format";
@@ -85,7 +86,16 @@ export default function Dashboard() {
           <p className="mt-1 text-lg font-semibold text-slate-900">From my resume →</p>
           <p className="mt-1 text-sm text-slate-600">Upload your resume and get asked about your own projects and experience.</p>
         </Link>
+        <Link to="/job" className="card card-link group relative overflow-hidden hover:border-indigo-300 sm:col-span-2">
+          <p className="text-xs font-semibold tracking-wide text-indigo-700 uppercase">Applying somewhere?</p>
+          <p className="mt-1 text-lg font-semibold text-slate-900">Match a job description →</p>
+          <p className="mt-1 text-sm text-slate-600">
+            Paste a posting: see your skill gaps against your resume and practise an interview built for that role.
+          </p>
+        </Link>
       </div>
+
+      <ReviewPlanCard />
 
       <ErrorMessage onRetry={load}>{error}</ErrorMessage>
 

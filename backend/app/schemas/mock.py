@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.proctoring import IntegritySummary
 from app.schemas.question import Difficulty, QuestionOut
 
 
@@ -24,6 +25,7 @@ class MockStartRequest(BaseModel):
     num_questions: int = Field(default=5, ge=3, le=10)
     topic: str | None = Field(default=None, max_length=100)
     use_web_search: bool = False
+    proctored: bool = False
 
 
 class MockNextRequest(BaseModel):
@@ -36,6 +38,7 @@ class MockQuestion(BaseModel):
     total: int
     origin: Literal["pool", "generated"]
     question: QuestionOut
+    proctored: bool = False
 
 
 class ReportRow(BaseModel):
@@ -60,6 +63,7 @@ class MockReport(BaseModel):
     top_missing_points: list[str]
     next_difficulty: Difficulty
     questions: list[ReportRow]
+    integrity: IntegritySummary | None = None  # proctored interviews only
 
 
 class MockSessionOut(BaseModel):
@@ -71,6 +75,7 @@ class MockSessionOut(BaseModel):
     status: Literal["in_progress", "finished", "abandoned"]
     num_questions: int
     questions_served: int
+    proctored: bool = False
     started_at: datetime
     finished_at: datetime | None
     report: MockReport | None

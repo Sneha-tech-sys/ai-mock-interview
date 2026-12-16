@@ -8,7 +8,7 @@ const MAX_TEXT = 5000;
  * { audioBlob, durationSec } or { answerText, durationSec }.
  * Give it a `key` per question so it resets between questions.
  */
-export default function AnswerInput({ maxSeconds = 300, disabled = false, onSubmit }) {
+export default function AnswerInput({ maxSeconds = 300, disabled = false, onSubmit, onRecordingChange }) {
   const [mode, setMode] = useState("speak");
   const [text, setText] = useState("");
   const [openedAt] = useState(() => Date.now());
@@ -40,6 +40,7 @@ export default function AnswerInput({ maxSeconds = 300, disabled = false, onSubm
         <VideoRecorder
           maxSeconds={maxSeconds}
           disabled={disabled}
+          onRecordingChange={onRecordingChange}
           onRecorded={(blob, duration) => onSubmit({ audioBlob: blob, durationSec: duration }, "audio")}
         />
       ) : (

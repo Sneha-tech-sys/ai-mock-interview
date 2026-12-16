@@ -31,13 +31,18 @@ function describeMediaError(err) {
  * never recorded or uploaded; only the audio track is recorded and sent for
  * transcription. Calls onRecorded(blob, durationSec) when the user accepts a take.
  */
-export default function VideoRecorder({ maxSeconds = 300, disabled = false, onRecorded }) {
+export default function VideoRecorder({ maxSeconds = 300, disabled = false, onRecorded, onRecordingChange }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
   const startedAtRef = useRef(0);
   const timerRef = useRef(null);
+  // Latest callback in a ref, so the unmount cleanup below doesn't need it as a dependency.
+  const recordingChangeRef = useRef(onRecordingChange);
+  useEffect(() => {
+    recordingChangeRef.current = onRecordingChange;
+  }, [onRecordingChange]);
 
   const [state, setState] = useState("idle"); // idle | starting | ready | recording | recorded | error
   const [error, setError] = useState("");
@@ -54,6 +59,7 @@ export default function VideoRecorder({ maxSeconds = 300, disabled = false, onRe
     () => () => {
       clearInterval(timerRef.current);
       if (recorderRef.current?.state === "recording") recorderRef.current.stop();
+      recordingChangeRef.current?.(false);
       stopTracks();
     },
     [stopTracks],
@@ -100,6 +106,7 @@ export default function VideoRecorder({ maxSeconds = 300, disabled = false, onRe
     recorder.ondataavailable = (e) => e.data.size > 0 && chunksRef.current.push(e.data);
     recorder.onstop = () => {
       clearInterval(timerRef.current);
+      recordingChangeRef.current?.(false);
       const duration = (Date.now() - startedAtRef.current) / 1000;
       const blob = new Blob(chunksRef.current, { type: recorder.mimeType || mimeType || "audio/webm" });
       setTake({ blob, url: URL.createObjectURL(blob), duration });
@@ -109,6 +116,7 @@ export default function VideoRecorder({ maxSeconds = 300, disabled = false, onRe
     startedAtRef.current = Date.now();
     setElapsed(0);
     recorder.start(1000);
+    recordingChangeRef.current?.(true);
     setState("recording");
     timerRef.current = setInterval(() => {
       const secs = (Date.now() - startedAtRef.current) / 1000;

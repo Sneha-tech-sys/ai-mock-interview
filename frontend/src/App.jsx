@@ -8,6 +8,7 @@ import AttemptDetail from "./pages/AttemptDetail";
 import Category from "./pages/Category";
 import Dashboard from "./pages/Dashboard";
 import History from "./pages/History";
+import JobMatch from "./pages/JobMatch";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import MockInterview from "./pages/MockInterview";
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/history" element={<History />} />
           <Route path="/stack" element={<Stack />} />
           <Route path="/resume" element={<Resume />} />
+          <Route path="/job" element={<JobMatch />} />
           <Route path="/mock/:sessionId" element={<MockInterview />} />
           <Route path="/mock/:sessionId/report" element={<MockReport />} />
           <Route

@@ -20,6 +20,7 @@ from pydantic import BaseModel
 
 from app.core.config import get_settings
 from app.schemas.ai import AnswerEvaluation, ExtractedQuestions, GeneratedQuestion, RubricCheck
+from app.schemas.job import JobProfile
 from app.schemas.resume import ResumeProfile, ResumeProject
 from app.services.ai_service import AIProvider, AIServiceError, T
 
@@ -81,6 +82,8 @@ class FakeAIProvider(AIProvider):
             return self._evaluate(user)  # type: ignore[return-value]
         if schema is ResumeProfile:
             return self._profile(user)  # type: ignore[return-value]
+        if schema is JobProfile:
+            return self._job(user)  # type: ignore[return-value]
         if schema is ExtractedQuestions:
             return ExtractedQuestions(questions=[])  # type: ignore[return-value]
         raise AIServiceError(f"Offline AI mode can't produce {schema.__name__}")
@@ -174,6 +177,26 @@ class FakeAIProvider(AIProvider):
             devops=found.get("devops", []),
             projects=projects[:10],
         )
+
+    def _job(self, user: str) -> BaseModel:
+        """Known technology names in the posting; "preferred"/"plus"/"bonus" lines are nice-to-have."""
+        from app.core.topics import TOPICS
+
+        text = _between(user, "<job>", "</job>")
+        must, nice = [], []
+        for line in text.splitlines():
+            bonus = re.search(r"prefer|plus|bonus|nice to have", line, re.I)
+            for c, topics in TOPICS.items():
+                if c == "hr":
+                    continue
+                for t in topics:
+                    if _mentions(line, t) and t not in must and t not in nice:
+                        (nice if bonus else must).append(t)
+        years = re.search(r"(\d+)\+?\s*years", text, re.I)
+        n = int(years.group(1)) if years else 0
+        seniority = "senior" if n >= 5 else "mid" if n >= 2 else "junior"
+        first = next((ln.strip() for ln in text.splitlines() if ln.strip()), "Software Engineer")
+        return JobProfile(title=first[:120], seniority=seniority, must_have=must[:25], nice_to_have=nice[:25])
 
 
 def _mentions(text: str, name: str) -> bool:

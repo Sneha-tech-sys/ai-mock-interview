@@ -98,17 +98,19 @@ function QuestionPage({ id }) {
 
       {!result && (
         <div className="card space-y-4">
-          {submitting ? (
+          {submitting && (
             <LoadIndicator
               message={submitting === "audio" ? "Transcribing and scoring your answer…" : "Scoring your answer…"}
               detail="This usually takes 5–15 seconds."
             />
-          ) : (
+          )}
+          {/* Hidden, not unmounted, while scoring, so a failed submit keeps the answer. */}
+          <div hidden={Boolean(submitting)}>
             <AnswerInput
               maxSeconds={Math.min(600, Math.max(120, question.estimated_time_sec * 2))}
               onSubmit={(payload, kind) => submit({ ...payload, durationSec: kind === "text" ? elapsed : payload.durationSec }, kind)}
             />
-          )}
+          </div>
 
           <ErrorMessage>{submitError}</ErrorMessage>
         </div>

@@ -10,7 +10,7 @@ from app.core.config import get_settings
 from app.core.deps import DbSession
 from app.core.redis import close_redis, get_redis, init_redis
 from app.db.session import engine
-from app.routers import admin, attempts, auth, categories, mock, notes, questions, resume
+from app.routers import admin, attempts, auth, categories, jobs, mock, notes, practice, questions, resume
 from app.services.ai_service import AIServiceError
 
 settings = get_settings()
@@ -81,6 +81,8 @@ app.include_router(questions.router)
 app.include_router(attempts.router)
 app.include_router(mock.router)
 app.include_router(resume.router)
+app.include_router(jobs.router)
+app.include_router(practice.router)
 app.include_router(notes.router)
 app.include_router(admin.router)
 

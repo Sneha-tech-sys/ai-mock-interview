@@ -14,3 +14,6 @@ dist/
 .env.*
 !.env.example
 !.env.prod.example
+
+# Copied from node_modules by scripts/copy-mediapipe.mjs
+frontend/public/mediapipe/

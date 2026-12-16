@@ -21,8 +21,9 @@ from app.schemas.mock import (
     MockSessionSummary,
     MockStartRequest,
 )
+from app.schemas.proctoring import ProctorBatch, ProctorBatchResult
 from app.schemas.question import QuestionOut
-from app.services import submission_service
+from app.services import proctoring_service, submission_service
 from app.services.ai_service import AIServiceError
 from app.services.mock_service import MockService, MockSessionError
 from app.services.rag_service import CategoryNotFoundError, DuplicateQuestionError
@@ -60,6 +61,7 @@ async def _serve(mock: MockService, session: MockSession, user_id: int, index: i
     return MockQuestion(
         session_id=session.id, index=index, total=session.num_questions,
         origin=origin, question=QuestionOut.model_validate(question),
+        proctored=bool(getattr(session, "proctored", False)),
     )
 
 
@@ -102,6 +104,7 @@ async def start(body: MockStartRequest, user: CurrentUser, db: DbSession, redis:
             else None
         ),
         use_web_search=body.use_web_search,
+        proctored=body.proctored,
         mode=body.mode,
         plan_json=plan,
         question_ids=[],
@@ -156,6 +159,16 @@ async def finish(session_id: uuid.UUID, user: CurrentUser, mock: Mock):
     return await mock.finish(session)
 
 
+@router.post("/{session_id}/proctor-events", response_model=ProctorBatchResult, status_code=status.HTTP_202_ACCEPTED)
+async def proctor_events(
+    session_id: uuid.UUID, body: ProctorBatch, user: CurrentUser, db: DbSession, redis: RedisDep, mock: Mock
+):
+    """Integrity events from the browser during a proctored interview (metadata only, no media)."""
+    session = await _owned_or_404(mock, session_id, user.id)
+    proctoring_service.require_proctored_in_progress(session)
+    return await proctoring_service.record_events(db, redis, session_id, user.id, body)
+
+
 @router.get("", response_model=list[MockSessionSummary])
 async def list_sessions(user: CurrentUser, db: DbSession, limit: int = Query(20, ge=1, le=100)):
     rows = await db.execute(
@@ -183,7 +196,8 @@ async def get_session(session_id: uuid.UUID, user: CurrentUser, mock: Mock):
     return MockSessionOut(
         id=session.id, mode=session.mode, category=category.slug, category_name=category.name,
         difficulty=session.difficulty, status=session.status, num_questions=session.num_questions,
-        questions_served=len(session.question_ids or []), started_at=session.started_at,
+        questions_served=len(session.question_ids or []), proctored=session.proctored,
+        started_at=session.started_at,
         finished_at=session.finished_at,
         report=MockReport.model_validate(session.report_json) if session.report_json else None,
     )

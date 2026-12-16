@@ -6,6 +6,15 @@ export const nextQuestion = (body) => api.post("/questions/next", body).then((r)
 export const generateQuestion = (body) => api.post("/questions/generate", body).then((r) => r.data);
 export const getQuestion = (id) => api.get(`/questions/${id}`).then((r) => r.data);
 
+// The API accepts 1..1800 seconds. A tab left open for over 30 minutes before a typed
+// answer used to send more and get the whole answer rejected with a 422.
+const MAX_DURATION_SEC = 1800;
+function appendDuration(form, durationSec) {
+  if (!durationSec) return;
+  const secs = Math.min(MAX_DURATION_SEC, Math.max(1, Math.round(durationSec)));
+  form.append("duration_sec", String(secs));
+}
+
 /** Submit either { answerText } or { audioBlob }. */
 export function submitAnswer(questionId, { answerText, audioBlob, durationSec }) {
   const form = new FormData();
@@ -15,7 +24,7 @@ export function submitAnswer(questionId, { answerText, audioBlob, durationSec })
   } else {
     form.append("answer_text", answerText);
   }
-  if (durationSec) form.append("duration_sec", String(Math.max(1, Math.round(durationSec))));
+  appendDuration(form, durationSec);
   return api.post(`/attempts/${questionId}/submit`, form).then((r) => r.data);
 }
 
@@ -43,9 +52,13 @@ export function mockAnswer(sessionId, questionId, { answerText, audioBlob, durat
   } else {
     form.append("answer_text", answerText);
   }
-  if (durationSec) form.append("duration_sec", String(Math.max(1, Math.round(durationSec))));
+  appendDuration(form, durationSec);
   return api.post(`/mock/${sessionId}/answer`, form).then((r) => r.data);
 }
+
+// Job match and review plan
+export const analyzeJob = (description) => api.post("/jobs/analyze", { description }).then((r) => r.data);
+export const getReviewPlan = () => api.get("/practice/plan").then((r) => r.data);
 
 // Resume
 export const getResume = () => api.get("/resume").then((r) => r.data);
