@@ -36,6 +36,14 @@ alt = match_job(JobProfile(must_have=["MySQL / PostgreSQL"]), ResumeProfile(data
 check("knowing one alternative counts", alt.match_percent == 100 and alt.missing_must == [])
 check("alternative mapped to a question topic", alt.interview_plan == [StackPick(category="databases", topic="PostgreSQL")])
 
+from app.schemas.resume import ResumeExperience
+ev = match_job(JobProfile(must_have=["REST APIs", "Go", "GraphQL"]),
+               ResumeProfile(experience=[ResumeExperience(role="Backend Intern", highlights=["Built REST APIs with FastAPI"])],
+                             projects=[ResumeProject(name="Shop", description="An e-commerce REST API, going live soon")]))
+check("skill mentioned in experience/project text counts", "REST APIs" in ev.matched, ev.matched)
+check("short names not matched from free text ('going' is not Go)", "Go" in ev.missing_must)
+check("unmentioned skill still missing", "GraphQL" in ev.missing_must)
+
 # ---- match report
 job = JobProfile(title="Backend Engineer", seniority="mid",
                  must_have=["Python", "FastAPI", "PostgreSQL", "Docker", "Kubernetes"],
@@ -60,6 +68,9 @@ no_resume = match_job(job, None)
 check("no resume: no %, everything is a gap", no_resume.match_percent is None and no_resume.missing_must == job.must_have
       and not no_resume.has_resume and any("Upload your resume" in a for a in no_resume.advice))
 empty = match_job(JobProfile(must_have=[], nice_to_have=[]), resume)
+check("no resume: advice doesn't claim skills are missing from a resume",
+      not any("not on your resume" in a for a in no_resume.advice) and any("core required skills" in a for a in no_resume.advice),
+      no_resume.advice)
 check("empty posting: no division by zero", empty.match_percent is None and empty.interview_plan == [])
 unknown = match_job(JobProfile(must_have=["COBOL", "SAP"]), resume)
 check("skills without a question bank aren't in the plan", unknown.interview_plan == [] and unknown.missing_must == ["COBOL", "SAP"])

@@ -69,6 +69,22 @@ def resume_skills(profile: ResumeProfile) -> list[str]:
     return skills
 
 
+def resume_evidence(profile: ResumeProfile) -> str:
+    """Free text where skills are often only mentioned in passing ("built REST APIs")."""
+    parts = [profile.summary]
+    parts += [f"{p.name} {p.description}" for p in profile.projects]
+    parts += [f"{e.role} {' '.join(e.highlights)}" for e in profile.experience]
+    return f" {norm(' '.join(parts))} "
+
+
+def _mentioned_in(skill_norm: str, evidence: str) -> bool:
+    # Short names ("go", "c") would match ordinary words, so only lists count for them.
+    if len(skill_norm) < 3:
+        return False
+    singular = skill_norm.removesuffix("s")
+    return f" {skill_norm} " in evidence or f" {singular} " in evidence
+
+
 def _topic_for(skill: str) -> StackPick | None:
     for alt in alternatives(skill):
         n = norm(alt)
@@ -84,9 +100,13 @@ def _topic_for(skill: str) -> StackPick | None:
 def match_job(job: JobProfile, resume: ResumeProfile | None) -> JobMatch:
     """Pure: job profile (+ optional resume profile) -> match report and interview plan."""
     have = [norm(s) for s in resume_skills(resume)] if resume else []
+    evidence = resume_evidence(resume) if resume else ""
 
     def has(skill: str) -> bool:
-        return any(_same(norm(alt), h) for alt in alternatives(skill) for h in have)
+        return any(
+            _same(norm(alt), h) or _mentioned_in(norm(alt), evidence)
+            for alt in alternatives(skill) for h in have or [""]
+        )
 
     must = list(dict.fromkeys(job.must_have))  # de-duplicate, keep order
     nice = [s for s in dict.fromkeys(job.nice_to_have) if s not in must]
@@ -111,9 +131,11 @@ def match_job(job: JobProfile, resume: ResumeProfile | None) -> JobMatch:
         plan.append(BEHAVIOURAL_TOPIC)
 
     advice = []
-    if missing_must:
+    if resume and missing_must:
         advice.append(f"Required skills not on your resume: {', '.join(missing_must[:5])}. "
                       "Learn the basics and be ready to say how you'd pick them up.")
+    elif not resume and must:
+        advice.append(f"Make sure you can explain the core required skills: {', '.join(must[:5])}.")
     if matched:
         advice.append(f"Prepare a project story for {', '.join(matched[:3])}: "
                       "what you built, a trade-off, a problem you solved.")
