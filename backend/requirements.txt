@@ -16,7 +16,7 @@ email-validator>=2.1
 
 # Auth (PyJWT + bcrypt directly; see README for why not python-jose/passlib)
 PyJWT>=2.8,<3
-bcrypt>=4.1
+bcrypt>=5.1.0
 
 # Cache / rate limiting
 redis>=5.0.1
