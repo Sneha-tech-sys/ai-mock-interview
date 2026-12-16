@@ -1,0 +1,6 @@
+-r requirements.txt
+# Test and lint tools (not needed in production)
+aiosqlite>=0.20
+fakeredis>=2.26
+lupa>=2.2          # lets fakeredis run the Lua script behind redis locks
+ruff>=0.8

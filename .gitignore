@@ -1,0 +1,15 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+node_modules/
+dist/
+.DS_Store
+.vscode/
+.idea/
+.ruff_cache/
+*.log
+.env.*
+!.env.example

@@ -1,0 +1,148 @@
+{
+  "category": "cs-fundamentals",
+  "questions": [
+    {
+      "topic": "Operating Systems",
+      "difficulty": "easy",
+      "text": "What is the difference between a process and a thread?",
+      "reference_answer": "A process is an independent running program with its own memory space, file handles and resources. A thread is a unit of execution inside a process; threads of the same process share its memory and resources but each has its own stack and registers. Creating and switching between threads is cheaper than between processes, and threads can communicate through shared memory easily. The trade-off is that shared memory needs synchronization to avoid race conditions, and a crash in one thread can bring down the whole process, while processes are isolated from each other.",
+      "rubric_points": ["Process has its own address space and resources", "Threads share the process memory but have their own stack", "Threads are cheaper to create and switch", "Mentions isolation vs need for synchronization"],
+      "expected_keywords": ["address space", "stack", "context switch", "shared memory", "isolation"],
+      "tags": ["os", "concurrency"],
+      "estimated_time_sec": 90,
+      "follow_up_question": "When would you prefer multiple processes over multiple threads?"
+    },
+    {
+      "topic": "Operating Systems",
+      "difficulty": "medium",
+      "text": "What is a deadlock? Explain the four conditions required for it and one way to prevent it.",
+      "reference_answer": "A deadlock is when a group of processes or threads wait forever because each holds a resource that another needs. It requires four conditions at the same time: mutual exclusion (a resource can be held by only one at a time), hold and wait (holding one resource while waiting for another), no preemption (resources cannot be forcibly taken), and circular wait (a cycle of processes each waiting on the next). Breaking any one condition prevents deadlock. The most practical method is to impose a global ordering on locks so every thread acquires them in the same order, which removes circular wait. Others include lock timeouts and acquiring all resources at once.",
+      "rubric_points": ["Defines deadlock as circular waiting that never resolves", "Lists all four Coffman conditions", "Explains that breaking one condition prevents it", "Gives a practical prevention technique such as lock ordering"],
+      "expected_keywords": ["mutual exclusion", "hold and wait", "no preemption", "circular wait", "lock ordering"],
+      "tags": ["os", "concurrency", "deadlock"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "What is the difference between deadlock prevention, avoidance (Banker's algorithm) and detection?"
+    },
+    {
+      "topic": "Operating Systems",
+      "difficulty": "medium",
+      "text": "What is virtual memory, and how does paging work?",
+      "reference_answer": "Virtual memory gives each process the illusion of its own large, contiguous address space, separate from physical RAM. The address space is split into fixed-size pages, and physical memory into frames of the same size. A page table maps each virtual page to a physical frame; the CPU's memory management unit translates addresses on every access, using a cache called the TLB to make this fast. Pages not currently in RAM can live on disk; accessing one causes a page fault, and the OS loads it, possibly evicting another page using a replacement policy such as LRU. This gives isolation between processes and lets programs use more memory than is physically available.",
+      "rubric_points": ["Each process gets its own virtual address space", "Pages map to frames through a page table", "MMU/TLB translate addresses", "Page faults and swapping to disk with a replacement policy"],
+      "expected_keywords": ["page table", "frame", "TLB", "page fault", "MMU"],
+      "tags": ["os", "memory"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "What is thrashing and how can an OS detect or reduce it?"
+    },
+    {
+      "topic": "DBMS",
+      "difficulty": "easy",
+      "text": "What is the difference between a primary key and a unique key in a relational database?",
+      "reference_answer": "Both enforce that values in the column or columns are unique. A table can have only one primary key, and it cannot contain NULL values; it is the main identifier for each row and is what foreign keys usually reference. A table can have several unique keys (unique constraints), and in most databases a unique column can contain NULL, since NULLs are not considered equal to each other. Both are backed by an index, and in some databases the primary key also determines the physical order of rows (a clustered index).",
+      "rubric_points": ["Both enforce uniqueness", "Only one primary key per table; many unique keys allowed", "Primary key cannot be NULL; unique usually allows NULL", "Primary key is the row identifier referenced by foreign keys"],
+      "expected_keywords": ["NULL", "constraint", "foreign key", "index"],
+      "tags": ["dbms", "sql", "keys"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "What is a composite key and when would you use one?"
+    },
+    {
+      "topic": "DBMS",
+      "difficulty": "medium",
+      "text": "Explain database normalization and the first three normal forms.",
+      "reference_answer": "Normalization organizes tables to reduce redundancy and avoid update, insert and delete anomalies. First normal form (1NF) requires atomic values: no repeating groups or lists in a column. Second normal form (2NF) requires 1NF and that every non-key column depends on the whole primary key, not just part of a composite key. Third normal form (3NF) requires 2NF and that non-key columns depend only on the key, not on other non-key columns (no transitive dependencies). For example, storing a customer's city in the orders table violates 3NF because city depends on the customer, not the order. In practice, read-heavy systems sometimes denormalize on purpose for performance.",
+      "rubric_points": ["Purpose: reduce redundancy and anomalies", "1NF: atomic values, no repeating groups", "2NF: no partial dependency on a composite key", "3NF: no transitive dependency", "Mentions denormalization trade-off"],
+      "expected_keywords": ["redundancy", "anomaly", "partial dependency", "transitive dependency", "denormalization"],
+      "tags": ["dbms", "normalization"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "What is BCNF and how is it different from 3NF?"
+    },
+    {
+      "topic": "DBMS",
+      "difficulty": "medium",
+      "text": "What do the ACID properties of a database transaction mean?",
+      "reference_answer": "ACID describes guarantees for transactions. Atomicity: all operations in a transaction succeed or none do; a failure rolls everything back. Consistency: a transaction moves the database from one valid state to another, respecting constraints. Isolation: concurrent transactions do not see each other's partial work; the result is as if they ran in some order, depending on the isolation level. Durability: once a transaction commits, its changes survive crashes, usually through a write-ahead log. A bank transfer is the classic example: the debit and credit must both happen or neither.",
+      "rubric_points": ["Atomicity: all or nothing", "Consistency: constraints preserved", "Isolation: concurrent transactions don't interfere", "Durability: committed data survives crashes", "Gives an example such as a bank transfer"],
+      "expected_keywords": ["atomicity", "consistency", "isolation", "durability", "rollback", "write-ahead log"],
+      "tags": ["dbms", "transactions"],
+      "estimated_time_sec": 120,
+      "follow_up_question": "How does a database actually guarantee durability if the server crashes mid-write?"
+    },
+    {
+      "topic": "DBMS",
+      "difficulty": "hard",
+      "text": "Explain the SQL transaction isolation levels and the anomalies each one allows.",
+      "reference_answer": "The SQL standard defines four levels. Read Uncommitted allows dirty reads: seeing another transaction's uncommitted changes. Read Committed prevents dirty reads but allows non-repeatable reads: reading the same row twice can return different values because another transaction committed in between. Repeatable Read guarantees rows you read do not change, but the standard still allows phantom reads, where a repeated range query returns new rows. Serializable prevents all of these and behaves as if transactions ran one after another. Higher levels cost more through locking or aborted transactions. Real databases differ: PostgreSQL defaults to Read Committed and its Repeatable Read uses snapshots that also prevent phantoms, while MySQL InnoDB defaults to Repeatable Read.",
+      "rubric_points": ["Names all four isolation levels", "Correctly maps dirty read, non-repeatable read, phantom read", "Explains the performance/consistency trade-off", "Mentions real database defaults or MVCC"],
+      "expected_keywords": ["dirty read", "non-repeatable read", "phantom read", "serializable", "MVCC"],
+      "tags": ["dbms", "transactions", "concurrency"],
+      "estimated_time_sec": 210,
+      "follow_up_question": "What is write skew, and which isolation level prevents it?"
+    },
+    {
+      "topic": "Computer Networks",
+      "difficulty": "easy",
+      "text": "What is the difference between TCP and UDP? Give an example use case for each.",
+      "reference_answer": "TCP is connection-oriented: it sets up a connection with a three-way handshake and guarantees reliable, ordered delivery using acknowledgements, retransmission, flow control and congestion control. UDP is connectionless: it sends independent datagrams with no delivery or ordering guarantees, but with lower overhead and latency. TCP suits web pages, file transfer and email, where every byte must arrive correctly. UDP suits live video, voice calls, online games and DNS lookups, where speed matters more than occasionally losing a packet.",
+      "rubric_points": ["TCP is connection-oriented and reliable/ordered", "UDP is connectionless with no guarantees", "UDP has lower latency/overhead", "Correct use case for each"],
+      "expected_keywords": ["three-way handshake", "reliable", "ordered", "datagram", "latency"],
+      "tags": ["networks", "transport-layer"],
+      "estimated_time_sec": 90,
+      "follow_up_question": "HTTP/3 runs over UDP. How does it still provide reliability?"
+    },
+    {
+      "topic": "Computer Networks",
+      "difficulty": "medium",
+      "text": "What happens, step by step, when you type a URL into a browser and press Enter?",
+      "reference_answer": "The browser parses the URL and checks its cache. It resolves the domain name to an IP address through DNS, checking browser, OS and resolver caches before querying DNS servers. It opens a TCP connection to the server (or QUIC for HTTP/3) and performs a TLS handshake for HTTPS to agree on encryption and verify the certificate. It sends an HTTP request; the request may pass through a CDN or load balancer to an application server, which returns a response. The browser parses the HTML, builds the DOM and CSSOM, fetches further resources such as CSS, JavaScript and images, runs scripts, and lays out and paints the page.",
+      "rubric_points": ["DNS resolution with caching", "TCP connection and TLS handshake", "HTTP request/response, possibly via load balancer or CDN", "Browser parsing and rendering (DOM, CSS, JS)"],
+      "expected_keywords": ["DNS", "TCP", "TLS", "HTTP", "DOM", "rendering"],
+      "tags": ["networks", "web"],
+      "estimated_time_sec": 210,
+      "follow_up_question": "How does a TLS handshake verify that you are talking to the real server?"
+    },
+    {
+      "topic": "Data Structures",
+      "difficulty": "easy",
+      "text": "Compare arrays and linked lists. When would you use each?",
+      "reference_answer": "An array stores elements in contiguous memory, so accessing an element by index is O(1) and it is cache-friendly, but inserting or deleting in the middle is O(n) because elements must shift, and growing a dynamic array occasionally needs copying. A linked list stores nodes that point to the next node, so inserting or deleting at a known position is O(1), but accessing the i-th element is O(n) and nodes are scattered in memory, which is slower in practice. Use arrays for most cases, especially frequent random access. Use linked lists when you frequently insert or remove at known positions, such as in an LRU cache combined with a hash map.",
+      "rubric_points": ["Array: contiguous memory, O(1) index access", "Array: O(n) middle insert/delete", "Linked list: O(1) insert/delete at a known node, O(n) access", "Mentions cache locality or a concrete use case"],
+      "expected_keywords": ["contiguous", "O(1)", "O(n)", "pointer", "cache locality"],
+      "tags": ["dsa", "arrays", "linked-list"],
+      "estimated_time_sec": 90,
+      "follow_up_question": "How would you implement an LRU cache with O(1) get and put?"
+    },
+    {
+      "topic": "Data Structures",
+      "difficulty": "medium",
+      "text": "How does a hash table handle collisions? Compare the main approaches.",
+      "reference_answer": "A collision happens when two keys hash to the same slot. With separate chaining, each slot holds a list (or tree) of entries, and colliding keys are appended there; it is simple and degrades gracefully, but uses extra memory for pointers. With open addressing, all entries live in the array itself, and on a collision the table probes other slots: linear probing (next slot), quadratic probing, or double hashing. Open addressing is cache-friendly but suffers from clustering and needs a lower load factor, and deletion requires tombstones. In both schemes, the table resizes and rehashes when the load factor gets too high to keep operations close to O(1) on average.",
+      "rubric_points": ["Defines a collision", "Explains separate chaining", "Explains open addressing with at least one probing method", "Mentions load factor and resizing"],
+      "expected_keywords": ["chaining", "open addressing", "linear probing", "load factor", "rehash"],
+      "tags": ["dsa", "hashing"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "What makes a good hash function?"
+    },
+    {
+      "topic": "Algorithms",
+      "difficulty": "hard",
+      "text": "Why does Dijkstra's algorithm fail with negative edge weights, and what would you use instead?",
+      "reference_answer": "Dijkstra's algorithm is greedy: once it removes a node from the priority queue, it treats that node's distance as final. That is only correct if paths can never get shorter by adding more edges, which holds when all weights are non-negative. With a negative edge, a longer path discovered later could reach an already-finalized node more cheaply, so the result can be wrong. Bellman-Ford handles negative weights by relaxing every edge V-1 times in O(V*E) and can also detect negative cycles with one more pass. For all-pairs shortest paths, Floyd-Warshall works with negative edges, and Johnson's algorithm reweights edges so Dijkstra can be used.",
+      "rubric_points": ["Explains the greedy finalization assumption", "Shows why a negative edge breaks it", "Proposes Bellman-Ford with its complexity", "Mentions negative cycle detection"],
+      "expected_keywords": ["greedy", "priority queue", "Bellman-Ford", "negative cycle", "relaxation"],
+      "tags": ["dsa", "graphs", "shortest-path"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "What does it mean if Bellman-Ford can still relax an edge after V-1 iterations?"
+    },
+    {
+      "topic": "OOP",
+      "difficulty": "easy",
+      "text": "Explain the four pillars of object-oriented programming with a short example for each.",
+      "reference_answer": "Encapsulation means bundling data with the methods that use it and hiding internal state, for example a BankAccount whose balance can only change through deposit and withdraw. Abstraction means exposing only what is necessary, such as a Car with a drive method that hides engine details. Inheritance lets a class reuse and extend another, like SavingsAccount extending BankAccount. Polymorphism lets code work with a general type while each subtype supplies its own behaviour, for example calling area() on a list of Shape objects that are circles and squares.",
+      "rubric_points": ["Encapsulation with example", "Abstraction with example", "Inheritance with example", "Polymorphism with example"],
+      "expected_keywords": ["encapsulation", "abstraction", "inheritance", "polymorphism"],
+      "tags": ["oop", "basics"],
+      "estimated_time_sec": 120,
+      "follow_up_question": "Why do many developers say 'prefer composition over inheritance'?"
+    }
+  ]
+}

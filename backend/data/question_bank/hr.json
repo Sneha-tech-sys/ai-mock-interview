@@ -1,0 +1,115 @@
+{
+  "category": "hr",
+  "questions": [
+    {
+      "topic": "Self Introduction",
+      "difficulty": "easy",
+      "text": "Tell me about yourself.",
+      "reference_answer": "A strong answer lasts about 60 to 90 seconds and follows a present-past-future structure. Start with who you are now: your current role or studies and your main skills. Then briefly cover one or two past experiences or projects that are most relevant to this job, with a concrete result. Finish with why you are interested in this role and what you want to do next. Keep it professional, avoid reciting your whole CV or personal life details, and link your story to what the employer needs.",
+      "rubric_points": ["Clear structure (present, past, future)", "Highlights relevant skills or achievements with a result", "Connects to the role being applied for", "Concise: roughly 1-2 minutes"],
+      "expected_keywords": ["experience", "skills", "project", "role", "achievement"],
+      "tags": ["hr", "introduction"],
+      "estimated_time_sec": 90,
+      "follow_up_question": "Which project you mentioned are you most proud of, and why?"
+    },
+    {
+      "topic": "Career Goals",
+      "difficulty": "easy",
+      "text": "Why do you want to work at our company?",
+      "reference_answer": "A strong answer shows research and genuine fit. Mention something specific about the company, such as its product, mission, engineering culture, or a recent project, rather than generic praise. Connect that to your skills and interests, explaining what you can contribute, not only what you will gain. You can add what you want to learn there in a way that aligns with the role. Avoid answers centred only on salary, location or perks.",
+      "rubric_points": ["Specific facts about the company show research", "Links company needs to own skills", "Balances what you offer and what you want to learn", "Avoids generic or purely self-interested reasons"],
+      "expected_keywords": ["mission", "product", "contribute", "culture", "growth"],
+      "tags": ["hr", "motivation"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "What do you know about our product that you would want to improve?"
+    },
+    {
+      "topic": "Conflict Resolution",
+      "difficulty": "medium",
+      "text": "Describe a time you had a conflict with a teammate. How did you resolve it?",
+      "reference_answer": "Use the STAR method: Situation, Task, Action, Result. Briefly describe the context and what the disagreement was about, keeping it professional and not blaming the other person. Focus most of the answer on your actions: talking privately, listening to understand their view, focusing on the shared goal and facts, finding a compromise or escalating appropriately. End with a concrete result, such as the project shipping on time, and what you learned about working with others. Choose a real conflict about work, not a trivial one.",
+      "rubric_points": ["Uses a clear STAR structure", "Describes the conflict fairly without blaming", "Concrete actions showing listening and collaboration", "Positive result and a lesson learned"],
+      "expected_keywords": ["STAR", "listened", "compromise", "shared goal", "result"],
+      "tags": ["hr", "behavioral", "teamwork"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "Looking back, what would you do differently in that situation?"
+    },
+    {
+      "topic": "Failure and Learning",
+      "difficulty": "medium",
+      "text": "Tell me about a time you failed. What did you learn from it?",
+      "reference_answer": "Pick a real failure that matters but is not disastrous for the role, such as missing a deadline, a bug reaching production, or a project that did not meet its goal. Take ownership clearly instead of blaming others or circumstances. Explain what went wrong and why, what you did to recover, and, most importantly, what you changed afterwards, such as adding tests, estimating differently, or asking for help earlier. If possible, give an example where you later applied that lesson successfully. Interviewers assess honesty, self-awareness and growth.",
+      "rubric_points": ["Real, meaningful failure", "Takes ownership without blaming", "Explains recovery actions", "Specific lesson and evidence of applying it later"],
+      "expected_keywords": ["ownership", "mistake", "learned", "improved", "process"],
+      "tags": ["hr", "behavioral"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "How do you make sure the same kind of mistake does not happen again on your team?"
+    },
+    {
+      "topic": "Self Introduction",
+      "difficulty": "medium",
+      "text": "What are your greatest strengths and weaknesses?",
+      "reference_answer": "For strengths, pick two or three that matter for this role and support each with a short example, for example debugging complex issues, shown by a specific bug you tracked down. For the weakness, choose a real but manageable one that is not core to the job, avoid disguised strengths like 'I work too hard', and explain the concrete steps you are taking to improve it, with evidence of progress. The answer should show self-awareness and honesty.",
+      "rubric_points": ["Strengths relevant to the role with evidence", "Genuine weakness, not a disguised strength", "Concrete improvement plan with progress", "Shows self-awareness"],
+      "expected_keywords": ["example", "improve", "self-aware", "feedback"],
+      "tags": ["hr", "self-assessment"],
+      "estimated_time_sec": 120,
+      "follow_up_question": "How would your last manager or teammate describe you?"
+    },
+    {
+      "topic": "Time Management",
+      "difficulty": "medium",
+      "text": "Tell me about a time you had to deliver something under a very tight deadline.",
+      "reference_answer": "Use STAR. Set out the deadline and why it was tight. Explain how you prioritised: breaking the work down, identifying the must-haves, cutting or deferring scope, and communicating early with stakeholders about trade-offs and risks. Mention how you kept quality acceptable, for example by focusing testing on critical paths, and how you coordinated with others. Finish with the outcome, measured where possible, and what you would do to avoid the same crunch next time, such as better estimation or earlier risk flags.",
+      "rubric_points": ["Clear context and constraint", "Prioritisation and scope decisions", "Proactive communication with stakeholders", "Result plus reflection on preventing it next time"],
+      "expected_keywords": ["prioritised", "scope", "stakeholders", "communicated", "deadline"],
+      "tags": ["hr", "behavioral", "time-management"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "What would you do if you realised halfway through that the deadline was impossible?"
+    },
+    {
+      "topic": "Conflict Resolution",
+      "difficulty": "hard",
+      "text": "Describe a time you disagreed with your manager's decision. What did you do?",
+      "reference_answer": "A strong answer shows you can disagree respectfully and still commit. Describe the decision and why you disagreed, based on data or user impact rather than personal preference. Explain how you raised it: privately, at the right time, with evidence and a proposed alternative, while staying open to information you might not have had. Then describe the outcome: either the decision changed, or you understood the reasoning and fully committed to it ('disagree and commit'). Reflect on what you learned about influencing decisions.",
+      "rubric_points": ["Disagreement grounded in evidence, not ego", "Raised it respectfully and constructively with alternatives", "Open to the manager's context", "Committed to the final decision; mature reflection"],
+      "expected_keywords": ["data", "respectfully", "alternative", "disagree and commit", "outcome"],
+      "tags": ["hr", "behavioral", "leadership"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "When is it right to escalate a disagreement above your manager?"
+    },
+    {
+      "topic": "Leadership",
+      "difficulty": "hard",
+      "text": "Tell me about a time you led a project or initiative without having formal authority.",
+      "reference_answer": "Use STAR and focus on influence. Describe the problem or opportunity you noticed and why it mattered. Explain how you built support without authority: making the case with data, involving people early, understanding what each stakeholder cared about, sharing credit, and making it easy for others to contribute, for example with a prototype or clear plan. Describe how you kept momentum and handled resistance. Finish with a measurable result and what it taught you about leading people.",
+      "rubric_points": ["Identified a real problem proactively", "Influenced through data, empathy and collaboration", "Handled resistance and kept momentum", "Measurable result and reflection"],
+      "expected_keywords": ["initiative", "influence", "stakeholders", "buy-in", "result"],
+      "tags": ["hr", "behavioral", "leadership"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "How did you handle someone who did not want to take part?"
+    },
+    {
+      "topic": "Career Goals",
+      "difficulty": "easy",
+      "text": "Where do you see yourself in five years?",
+      "reference_answer": "Show ambition that fits the role and company. Describe the skills you want to deepen and the kind of responsibility you hope to grow into, such as becoming a strong engineer in a particular area, mentoring others, or leading projects. Connect that growth to the opportunities this role offers. Avoid naming an unrelated career, saying you plan to leave soon, or claiming you want your interviewer's job in a way that sounds arrogant. Being flexible about the exact title is fine.",
+      "rubric_points": ["Realistic, specific growth goals", "Aligned with the role and company", "Shows commitment and learning mindset", "Avoids red flags"],
+      "expected_keywords": ["growth", "skills", "responsibility", "mentor", "learn"],
+      "tags": ["hr", "career"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "What are you doing right now to move towards that goal?"
+    },
+    {
+      "topic": "Teamwork",
+      "difficulty": "medium",
+      "text": "Tell me about a time you received critical feedback. How did you respond?",
+      "reference_answer": "Choose a real example where the feedback was useful. Describe what the feedback was and who gave it, and be honest about your initial reaction if it was difficult. Show that you listened, asked questions to understand the specifics, and did not become defensive. Explain the concrete changes you made and how you checked your progress, for example by asking for follow-up feedback. Conclude with the positive result, which shows you are coachable.",
+      "rubric_points": ["Specific feedback example", "Listened and sought to understand rather than defend", "Concrete changes made", "Result shows growth and coachability"],
+      "expected_keywords": ["feedback", "listened", "improved", "follow-up", "coachable"],
+      "tags": ["hr", "behavioral", "growth"],
+      "estimated_time_sec": 120,
+      "follow_up_question": "How do you give critical feedback to a peer?"
+    }
+  ]
+}

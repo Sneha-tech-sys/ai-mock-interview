@@ -1,0 +1,154 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* Dark mode is a class on <html>, set before first paint by the script in index.html. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Semantic tokens: components use these, and each theme sets them once. */
+  --color-surface: #ffffff; /* cards, inputs, menus */
+  --color-surface-raised: #ffffff; /* things floating above cards: tooltips, popovers */
+  --color-canvas: #f6f7fb; /* page background */
+  --color-on-accent: #ffffff; /* text on accent buttons, in both themes */
+  --color-accent-from: #4f46e5;
+  --color-accent-to: #7c3aed;
+  --color-glow: rgb(99 102 241 / 0.12);
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px -4px rgb(15 23 42 / 0.08);
+  --shadow-glow: 0 8px 24px -8px rgb(79 70 229 / 0.55);
+}
+
+/*
+ * Dark theme. Rather than a "dark:" twin on every class, the palette itself is remapped:
+ * neutrals flip (slate-900 text becomes near-white, slate-50 panels become near-black) and
+ * the accent/status hues use steps chosen for contrast on the dark surface.
+ * Scoped to screen so printed reports always come out light.
+ */
+@media screen {
+  .dark {
+    color-scheme: dark;
+
+    --color-surface: #10141f;
+    --color-surface-raised: #171c2a;
+    --color-canvas: #07090f;
+    --color-accent-from: #6366f1;
+    --color-accent-to: #8b5cf6;
+    --color-glow: rgb(129 140 248 / 0.16);
+    --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.02), 0 8px 32px -12px rgb(0 0 0 / 0.7);
+    --shadow-glow: 0 8px 28px -8px rgb(129 140 248 / 0.6);
+
+    --color-slate-50: #0b0e17;
+    --color-slate-100: #1a2030;
+    --color-slate-200: #232a3b;
+    --color-slate-300: #323b51;
+    --color-slate-400: #5f6b82;
+    --color-slate-500: #8d98ad;
+    --color-slate-600: #a9b3c5;
+    --color-slate-700: #c8d0dd;
+    --color-slate-800: #dfe4ec;
+    --color-slate-900: #f1f4f9;
+
+    --color-indigo-50: #191c3d;
+    --color-indigo-100: #222657;
+    --color-indigo-200: #2e3373;
+    --color-indigo-300: #4b52a8;
+    --color-indigo-500: #818cf8;
+    --color-indigo-600: #6366f1;
+    --color-indigo-700: #a5b4fc;
+    --color-indigo-950: #e0e7ff;
+
+    --color-emerald-50: #0a2620;
+    --color-emerald-700: #6ee7b7;
+    --color-emerald-800: #a7f3d0;
+
+    --color-amber-50: #2a1f08;
+    --color-amber-800: #fcd34d;
+    --color-amber-900: #fde68a;
+
+    --color-rose-50: #2c0f17;
+    --color-rose-100: #3f1520;
+    --color-rose-200: #5a1d2b;
+    --color-rose-700: #fda4af;
+    --color-rose-800: #fecdd3;
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+  }
+  body {
+    @apply bg-canvas font-sans text-slate-900 antialiased;
+    background-image:
+      radial-gradient(60rem 30rem at 10% -10%, var(--color-glow), transparent 60%),
+      radial-gradient(50rem 28rem at 100% 0%, rgb(139 92 246 / 0.08), transparent 60%);
+    background-attachment: fixed;
+  }
+  h1,
+  h2 {
+    @apply tracking-tight;
+  }
+  ::selection {
+    @apply bg-indigo-200 text-slate-900;
+  }
+  /* Theme switches cross-fade instead of flashing. */
+  .theme-transition,
+  .theme-transition * {
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease,
+      color 200ms ease !important;
+  }
+  @media print {
+    body {
+      background: #ffffff;
+    }
+  }
+}
+
+/* Tailwind v4: shared classes are declared with @utility so they can build on each other. */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition
+    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500
+    disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply btn bg-linear-to-r from-accent-from to-accent-to text-on-accent shadow-sm
+    hover:shadow-glow hover:brightness-110 active:brightness-95;
+}
+
+@utility btn-secondary {
+  @apply btn border border-slate-300 bg-surface text-slate-700 hover:border-slate-400 hover:bg-slate-50;
+}
+
+@utility btn-danger {
+  @apply btn bg-rose-600 text-on-accent hover:bg-rose-500;
+}
+
+@utility card {
+  @apply rounded-2xl border border-slate-200 bg-surface/80 p-5 shadow-card backdrop-blur-xl;
+}
+
+@utility input {
+  @apply w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm text-slate-900 shadow-sm
+    placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 focus:outline-none;
+}
+
+@utility label {
+  @apply mb-1 block text-sm font-medium text-slate-700;
+}
+
+@utility chip {
+  @apply inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700;
+}
+
+@utility logo-mark {
+  @apply grid place-items-center rounded-lg bg-linear-to-br from-accent-from to-accent-to font-bold text-on-accent shadow-glow;
+}
+
+@utility text-gradient {
+  @apply bg-linear-to-r from-accent-from to-accent-to bg-clip-text text-transparent;
+}

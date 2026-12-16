@@ -1,0 +1,126 @@
+{
+  "category": "system-design",
+  "questions": [
+    {
+      "topic": "Scalability",
+      "difficulty": "easy",
+      "text": "What is the difference between vertical scaling and horizontal scaling?",
+      "reference_answer": "Vertical scaling (scaling up) means giving one machine more resources: more CPU, RAM or faster disks. It is simple because the application does not change, but it has a hard upper limit, gets expensive, and the single machine remains a point of failure. Horizontal scaling (scaling out) means adding more machines and spreading load across them with a load balancer. It scales much further and improves availability, but the application must be designed for it: servers should be stateless, and data must be shared, replicated or partitioned. Most large systems scale stateless web tiers horizontally and use a mix for databases.",
+      "rubric_points": ["Vertical = bigger machine; horizontal = more machines", "Vertical has a ceiling and single point of failure", "Horizontal needs load balancing and stateless design", "Mentions data/state challenges"],
+      "expected_keywords": ["scale up", "scale out", "load balancer", "stateless", "single point of failure"],
+      "tags": ["system-design", "scalability"],
+      "estimated_time_sec": 90,
+      "follow_up_question": "How would you move user sessions out of the web servers so they can scale horizontally?"
+    },
+    {
+      "topic": "Load Balancing",
+      "difficulty": "easy",
+      "text": "What does a load balancer do, and what algorithms can it use to distribute traffic?",
+      "reference_answer": "A load balancer sits in front of a group of servers and spreads incoming requests across them, so no single server is overloaded. It runs health checks and stops sending traffic to unhealthy servers, which improves availability, and it lets you add or remove servers without clients noticing. Common algorithms are round robin, weighted round robin for servers with different capacity, least connections, and hashing on the client IP or a key for sticky routing. Layer 4 balancers route by IP and port; layer 7 balancers understand HTTP and can route by path or header and terminate TLS.",
+      "rubric_points": ["Distributes traffic across servers", "Health checks and failover", "Names at least two algorithms", "Mentions L4 vs L7 or TLS termination"],
+      "expected_keywords": ["round robin", "least connections", "health check", "layer 7", "sticky sessions"],
+      "tags": ["system-design", "load-balancing"],
+      "estimated_time_sec": 90,
+      "follow_up_question": "How do you avoid the load balancer itself becoming a single point of failure?"
+    },
+    {
+      "topic": "Caching",
+      "difficulty": "medium",
+      "text": "Compare cache-aside, write-through and write-back caching strategies. How do you handle cache invalidation?",
+      "reference_answer": "In cache-aside (lazy loading), the application checks the cache, and on a miss reads from the database and populates the cache; it is the most common pattern and only caches data that is actually read. In write-through, every write goes to the cache and the database together, so the cache is always fresh, at the cost of slower writes. In write-back (write-behind), writes go to the cache and are flushed to the database later, which is fast but risks data loss if the cache fails. Invalidation is handled with TTLs, deleting the cache key when the data changes, or event-driven invalidation. Care is needed for race conditions and for stampedes when a popular key expires, which can be reduced with locking or request coalescing.",
+      "rubric_points": ["Explains cache-aside", "Explains write-through", "Explains write-back and its risk", "Invalidation via TTL and delete-on-write", "Mentions stampede or consistency issues"],
+      "expected_keywords": ["cache-aside", "write-through", "write-back", "TTL", "invalidation", "cache stampede"],
+      "tags": ["system-design", "caching"],
+      "estimated_time_sec": 210,
+      "follow_up_question": "What is a cache stampede and how would you prevent it?"
+    },
+    {
+      "topic": "Databases",
+      "difficulty": "medium",
+      "text": "How do you decide between a SQL and a NoSQL database for a new service?",
+      "reference_answer": "Start from the data and access patterns. SQL databases suit structured, related data that needs joins, strong consistency and multi-row transactions, such as orders and payments; they have a fixed schema and are well understood. NoSQL databases cover several types: key-value stores for simple fast lookups, document stores for flexible nested records, wide-column stores for very high write volumes, and graph databases for relationship-heavy queries. They often scale horizontally more easily, but usually give up joins and some consistency. Many teams default to a relational database such as PostgreSQL and add specialised stores only when a clear need appears.",
+      "rubric_points": ["Decision is driven by data model and access patterns", "SQL strengths: joins, transactions, consistency", "Names NoSQL types and their strengths", "Discusses scaling and consistency trade-offs"],
+      "expected_keywords": ["schema", "transactions", "joins", "horizontal scaling", "document store", "key-value"],
+      "tags": ["system-design", "databases"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "How would you scale a PostgreSQL database that is hitting its write limits?"
+    },
+    {
+      "topic": "API Design",
+      "difficulty": "medium",
+      "text": "Design a URL shortening service like a typical link shortener. What are the main components and how do you generate short codes?",
+      "reference_answer": "Requirements: create a short code for a long URL, redirect quickly, and handle far more reads than writes. The API has POST /shorten and GET /{code}, which returns a 301 or 302 redirect. Short codes can come from a unique ID (from a database sequence or a distributed ID generator) encoded in base62, which avoids collisions; random codes need a uniqueness check. Store code-to-URL mappings in a key-value store or a relational table indexed by code. Because traffic is read-heavy, put a cache like Redis in front of the database and serve redirects from it. Add rate limiting against abuse, optional expiry, and asynchronous click analytics through a queue so redirects stay fast.",
+      "rubric_points": ["States requirements including read-heavy traffic", "Defines the API and redirect behaviour", "Sound short-code generation (base62 of unique ID or random with collision check)", "Caching for reads", "Mentions scaling, analytics or abuse prevention"],
+      "expected_keywords": ["base62", "redirect", "cache", "key-value store", "collision", "rate limiting"],
+      "tags": ["system-design", "api-design", "classic"],
+      "estimated_time_sec": 300,
+      "follow_up_question": "Should the redirect be a 301 or a 302, and how does that affect analytics?"
+    },
+    {
+      "topic": "API Design",
+      "difficulty": "medium",
+      "text": "How would you design a rate limiter for a public API?",
+      "reference_answer": "First decide what to limit: per API key, per user or per IP, and the limits per time window. Common algorithms are the token bucket, which allows short bursts while enforcing an average rate; the fixed window counter, which is simple but allows bursts at window edges; and the sliding window log or sliding window counter, which are more accurate. In a distributed system, the counters live in a shared fast store such as Redis, updated atomically with INCR or a Lua script so multiple API servers agree. Rejected requests get HTTP 429 with a Retry-After header. The limiter usually runs in an API gateway or middleware, and you must decide whether to fail open or closed if Redis is unavailable.",
+      "rubric_points": ["Defines the key and limits", "Explains at least two algorithms with trade-offs", "Shared store with atomic updates for distributed servers", "Returns 429 with Retry-After", "Discusses where it runs or failure mode"],
+      "expected_keywords": ["token bucket", "sliding window", "Redis", "429", "atomic", "API gateway"],
+      "tags": ["system-design", "rate-limiting"],
+      "estimated_time_sec": 240,
+      "follow_up_question": "Should the rate limiter fail open or fail closed if Redis goes down? Why?"
+    },
+    {
+      "topic": "Message Queues",
+      "difficulty": "medium",
+      "text": "Why would you introduce a message queue into a system, and what problems does it bring?",
+      "reference_answer": "A message queue decouples producers from consumers. It lets slow work such as sending emails, processing images or generating reports happen asynchronously, so user-facing requests return quickly. It absorbs traffic spikes because messages wait in the queue until workers catch up, and consumers can be scaled independently. It also improves resilience, since a consumer outage does not lose work. The costs: added infrastructure, eventual consistency, and harder debugging. Most queues give at-least-once delivery, so consumers must be idempotent; you also need dead-letter queues for messages that keep failing, monitoring of queue depth, and care with ordering.",
+      "rubric_points": ["Decoupling and asynchronous processing", "Smoothing spikes / independent scaling", "At-least-once delivery requires idempotent consumers", "Mentions dead-letter queues, ordering or monitoring"],
+      "expected_keywords": ["asynchronous", "decoupling", "idempotent", "at-least-once", "dead-letter queue", "backpressure"],
+      "tags": ["system-design", "queues"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "How would you make an email-sending consumer idempotent?"
+    },
+    {
+      "topic": "Distributed Systems",
+      "difficulty": "hard",
+      "text": "Explain the CAP theorem and how it influences real database choices.",
+      "reference_answer": "The CAP theorem says that when a network partition happens, a distributed data store must choose between consistency (every read sees the latest write or an error) and availability (every request gets a non-error response, possibly stale). Partitions cannot be ruled out in real networks, so the real choice is CP or AP during a partition. CP systems, such as those built on consensus like etcd or ZooKeeper, refuse some requests to stay consistent. AP systems, such as Cassandra or DynamoDB in their default modes, keep serving and reconcile later. The PACELC extension adds that even without partitions there is a trade-off between latency and consistency. Many databases let you tune this per query, for example with quorum reads and writes.",
+      "rubric_points": ["Correct definitions of C, A and P", "Explains that the choice applies during a partition", "Gives CP and AP examples", "Mentions PACELC, tunable consistency or quorums"],
+      "expected_keywords": ["consistency", "availability", "partition tolerance", "quorum", "PACELC", "eventual consistency"],
+      "tags": ["system-design", "distributed-systems"],
+      "estimated_time_sec": 210,
+      "follow_up_question": "With 3 replicas, what values of R and W give you strongly consistent reads?"
+    },
+    {
+      "topic": "Distributed Systems",
+      "difficulty": "hard",
+      "text": "What is consistent hashing, and why is it used in distributed caches and databases?",
+      "reference_answer": "With simple modulo hashing (hash(key) mod N), changing the number of servers remaps almost every key, which empties caches and causes massive data movement. Consistent hashing places servers and keys on a hash ring; each key belongs to the next server clockwise. When a server is added or removed, only the keys between it and its neighbour move, roughly 1/N of the keys. To avoid uneven load, each physical server is given many virtual nodes on the ring. It is used in distributed caches, Cassandra, DynamoDB-style stores and load balancers for sticky routing.",
+      "rubric_points": ["Explains the problem with modulo hashing", "Describes the hash ring and key assignment", "Only about 1/N of keys move on membership change", "Virtual nodes for balance"],
+      "expected_keywords": ["hash ring", "virtual nodes", "rebalancing", "modulo", "partitioning"],
+      "tags": ["system-design", "distributed-systems", "hashing"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "How would you add replication on top of a consistent hashing ring?"
+    },
+    {
+      "topic": "Scalability",
+      "difficulty": "hard",
+      "text": "Design the backend for a social media news feed. How do you build each user's feed efficiently?",
+      "reference_answer": "Core requirements: users post, follow others, and load a feed of recent posts from people they follow, with feed reads far more frequent than posts. Fan-out on write precomputes feeds: when someone posts, the post ID is pushed into each follower's feed list in a cache like Redis, making reads very fast but writes expensive for users with millions of followers. Fan-out on read builds the feed at request time by merging recent posts from followed users, which is cheap to write but slow to read. Most designs use a hybrid: fan-out on write for normal users and fan-out on read for celebrities, merged at read time. Posts live in a sharded store, media in object storage behind a CDN, and fan-out runs asynchronously through a queue. Feeds use cursor-based pagination and optional ranking.",
+      "rubric_points": ["States requirements and the read-heavy nature", "Explains fan-out on write vs read with trade-offs", "Hybrid approach for high-follower accounts", "Storage, caching, queue and CDN choices", "Pagination or ranking"],
+      "expected_keywords": ["fan-out on write", "fan-out on read", "celebrity problem", "cache", "queue", "pagination"],
+      "tags": ["system-design", "classic"],
+      "estimated_time_sec": 360,
+      "follow_up_question": "How would you add ranking (not just reverse-chronological order) to this feed?"
+    },
+    {
+      "topic": "Caching",
+      "difficulty": "easy",
+      "text": "What is a CDN and how does it improve website performance?",
+      "reference_answer": "A content delivery network is a set of servers spread across many locations that cache copies of content close to users. When a user requests an image, script or video, the request goes to a nearby edge server instead of the origin server, which reduces latency. If the edge does not have the file, it fetches it from the origin once and caches it for later requests. This lowers load and bandwidth on the origin, absorbs traffic spikes, and can add protection against DDoS attacks. Cache headers and TTLs control how long content is cached, and versioned file names make it easy to publish updates.",
+      "rubric_points": ["Distributed edge servers near users", "Caches content to reduce latency", "Reduces origin load and bandwidth", "Mentions cache control / invalidation"],
+      "expected_keywords": ["edge server", "latency", "origin", "cache headers", "static assets"],
+      "tags": ["system-design", "caching", "cdn"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "How would you make sure users get a new version of a JavaScript file immediately after a deploy?"
+    }
+  ]
+}

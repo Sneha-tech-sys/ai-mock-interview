@@ -1,0 +1,137 @@
+{
+  "category": "languages",
+  "questions": [
+    {
+      "topic": "Python",
+      "difficulty": "easy",
+      "text": "What is the difference between a list and a tuple in Python, and when would you choose one over the other?",
+      "reference_answer": "Lists are mutable: you can add, remove or change items after creation. Tuples are immutable: once created their contents cannot change. Because tuples are immutable they are hashable (if their items are hashable), so they can be dictionary keys or set members, and they are slightly faster and use less memory. Use a list for a collection that will change, such as items being collected in a loop. Use a tuple for a fixed group of related values, such as coordinates or a function returning several values, and to signal that the data should not be modified.",
+      "rubric_points": ["Lists are mutable, tuples are immutable", "Tuples can be dict keys / set members because they are hashable", "Tuples are lighter and slightly faster", "Gives a sensible use case for each"],
+      "expected_keywords": ["mutable", "immutable", "hashable", "dictionary key"],
+      "tags": ["python", "data-types"],
+      "estimated_time_sec": 90,
+      "follow_up_question": "Can a tuple that contains a list be used as a dictionary key? Why or why not?"
+    },
+    {
+      "topic": "Python",
+      "difficulty": "medium",
+      "text": "What is the Global Interpreter Lock (GIL) in CPython, and how does it affect multithreaded programs?",
+      "reference_answer": "The GIL is a mutex in CPython that allows only one thread to execute Python bytecode at a time. It simplifies memory management because reference counts do not need fine-grained locking. As a result, CPU-bound work does not speed up with threads, because threads take turns rather than running in parallel. I/O-bound work still benefits from threads, because a thread releases the GIL while waiting on network or disk. For CPU-bound parallelism you use multiprocessing, native extensions that release the GIL (like NumPy), or the free-threaded CPython build available from Python 3.13.",
+      "rubric_points": ["Only one thread runs Python bytecode at a time", "CPU-bound threads gain little or nothing", "I/O-bound threads still help because the GIL is released while waiting", "Mentions multiprocessing or GIL-releasing extensions as the workaround"],
+      "expected_keywords": ["mutex", "CPU-bound", "I/O-bound", "multiprocessing", "reference counting"],
+      "tags": ["python", "concurrency"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "Would you use threads, processes or asyncio to download 1,000 web pages? Why?"
+    },
+    {
+      "topic": "Python",
+      "difficulty": "medium",
+      "text": "Explain what a decorator is in Python and describe a real use case for one.",
+      "reference_answer": "A decorator is a function that takes another function and returns a new function that usually wraps the original, adding behaviour before or after it runs without changing its code. The @decorator syntax is shorthand for func = decorator(func). It works because functions are first-class objects and inner functions can close over the original. Real uses include logging, timing, caching (functools.lru_cache), retrying failed calls, and checking authentication in web frameworks such as route handlers. A good decorator uses functools.wraps so the wrapped function keeps its name and docstring.",
+      "rubric_points": ["A function that wraps another function and returns a new one", "@ syntax is shorthand for reassignment", "Gives a concrete use case (logging, caching, auth, retry)", "Mentions functools.wraps or closures"],
+      "expected_keywords": ["higher-order function", "closure", "wrapper", "functools.wraps"],
+      "tags": ["python", "functions"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "How would you write a decorator that takes its own arguments, such as @retry(times=3)?"
+    },
+    {
+      "topic": "Python",
+      "difficulty": "medium",
+      "text": "Why is using a mutable object such as a list as a default argument in a Python function considered a bug risk?",
+      "reference_answer": "Default argument values are evaluated once, when the function is defined, not each time it is called. If the default is a mutable object like a list or dict, every call that relies on the default shares the same object, so changes made in one call leak into later calls. For example, a function that appends to a default list will keep growing that list across calls. The standard fix is to use None as the default and create a new list inside the function when the argument is None.",
+      "rubric_points": ["Defaults are evaluated once at definition time", "The same mutable object is shared between calls", "Shows the symptom (state leaking across calls)", "Fix: default to None and create inside the function"],
+      "expected_keywords": ["definition time", "shared state", "None", "mutable"],
+      "tags": ["python", "functions", "gotchas"],
+      "estimated_time_sec": 90,
+      "follow_up_question": "Is there ever a legitimate reason to use a mutable default on purpose?"
+    },
+    {
+      "topic": "Python",
+      "difficulty": "hard",
+      "text": "How does CPython manage memory, and how does it deal with reference cycles?",
+      "reference_answer": "CPython mainly uses reference counting: every object stores how many references point to it, and when the count drops to zero the object is freed immediately. Reference counting cannot free cycles, for example two objects that refer to each other but are no longer reachable. For that, CPython has a cyclic garbage collector in the gc module that periodically looks for groups of container objects that are only referenced by each other and frees them. The collector is generational: new objects are checked often, and objects that survive move to older generations that are checked less often. Small objects are allocated from pools by the pymalloc allocator to reduce fragmentation and system calls.",
+      "rubric_points": ["Reference counting frees objects when the count hits zero", "Reference counting alone cannot free cycles", "Cyclic, generational garbage collector handles cycles", "Mentions the allocator (pymalloc) or weakref as a tool to avoid cycles"],
+      "expected_keywords": ["reference counting", "garbage collector", "generations", "cycles", "pymalloc"],
+      "tags": ["python", "internals", "memory"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "How can weak references help you avoid memory leaks in a cache?"
+    },
+    {
+      "topic": "JavaScript",
+      "difficulty": "easy",
+      "text": "What is the difference between == and === in JavaScript?",
+      "reference_answer": "=== is strict equality: it returns true only if both values have the same type and the same value, with no conversion. == is loose equality: if the types differ, JavaScript first converts one or both values (type coercion) and then compares. This leads to surprising results such as 0 == '' and null == undefined both being true. In practice you should use === by default, and use == only in rare deliberate cases such as value == null to check for both null and undefined.",
+      "rubric_points": ["=== compares type and value without conversion", "== performs type coercion before comparing", "Gives a surprising coercion example", "Recommends === by default"],
+      "expected_keywords": ["strict equality", "type coercion", "loose equality"],
+      "tags": ["javascript", "basics"],
+      "estimated_time_sec": 60,
+      "follow_up_question": "What does NaN === NaN return, and how do you check for NaN correctly?"
+    },
+    {
+      "topic": "JavaScript",
+      "difficulty": "medium",
+      "text": "What is a closure in JavaScript? Give a practical example of where closures are useful.",
+      "reference_answer": "A closure is a function together with the variables from the scope where it was created. An inner function keeps access to its outer function's variables even after the outer function has returned. This is useful for data privacy, for example a createCounter function that returns increment and get functions sharing a private count variable that outside code cannot touch. Closures are also behind event handlers that remember values, function factories, memoization, and partial application. A classic pitfall is creating closures in a loop with var, where all closures share one variable; let fixes this because it creates a new binding each iteration.",
+      "rubric_points": ["Function keeps access to variables of its outer (lexical) scope", "Works even after the outer function has returned", "Gives a practical example such as private state or a function factory", "Mentions a pitfall or memory consideration"],
+      "expected_keywords": ["lexical scope", "private variables", "function factory"],
+      "tags": ["javascript", "functions", "scope"],
+      "estimated_time_sec": 120,
+      "follow_up_question": "Why does a for loop with var and setTimeout print the same number every time?"
+    },
+    {
+      "topic": "JavaScript",
+      "difficulty": "medium",
+      "text": "Explain the JavaScript event loop, including the difference between the microtask queue and the macrotask queue.",
+      "reference_answer": "JavaScript runs on a single thread with a call stack. Asynchronous work such as timers, network requests and I/O is handled by the browser or Node.js, which queue callbacks when the work finishes. The event loop takes a task from the macrotask queue (for example setTimeout callbacks or I/O events) only when the call stack is empty. After each macrotask, it runs every job in the microtask queue (promise callbacks, queueMicrotask) before moving on. So a resolved promise's .then runs before a setTimeout(fn, 0) that was scheduled earlier. Long synchronous code blocks the loop and freezes the page.",
+      "rubric_points": ["Single-threaded call stack", "Callbacks are queued and run when the stack is empty", "Microtasks (promises) run before the next macrotask (timers)", "Blocking code freezes the loop"],
+      "expected_keywords": ["call stack", "microtask", "macrotask", "promise", "setTimeout"],
+      "tags": ["javascript", "async"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "What order are the logs printed in: console.log('a'), setTimeout(log 'b', 0), Promise.resolve().then(log 'c'), console.log('d')?"
+    },
+    {
+      "topic": "JavaScript",
+      "difficulty": "hard",
+      "text": "How does prototypal inheritance work in JavaScript, and how do ES6 classes relate to it?",
+      "reference_answer": "Every JavaScript object has an internal link to another object called its prototype. When you read a property that is not on the object itself, JavaScript looks it up along the prototype chain until it finds it or reaches null. Functions have a prototype property; objects created with new get that object as their prototype, so shared methods live in one place. ES6 class syntax is mostly syntactic sugar over this: methods go on the class's prototype, and extends sets up the prototype chain between the child and parent prototypes. Object.create lets you create an object with a chosen prototype directly.",
+      "rubric_points": ["Objects link to a prototype object", "Property lookup walks the prototype chain", "Constructors/new set the prototype; shared methods live on it", "ES6 classes are syntax over prototypes"],
+      "expected_keywords": ["prototype chain", "__proto__", "Object.create", "syntactic sugar"],
+      "tags": ["javascript", "oop", "internals"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "What is the difference between a property on the instance and one on the prototype when you assign to it?"
+    },
+    {
+      "topic": "Java",
+      "difficulty": "easy",
+      "text": "What is the difference between the JDK, JRE and JVM in Java?",
+      "reference_answer": "The JVM (Java Virtual Machine) is the engine that runs Java bytecode; it loads classes, manages memory and garbage collection, and uses a JIT compiler to turn hot bytecode into native code. The JRE (Java Runtime Environment) is the JVM plus the standard class libraries needed to run Java programs. The JDK (Java Development Kit) is the JRE plus development tools such as the javac compiler, debugger and jar tool. Developers install the JDK; in modern Java the JRE is no longer shipped separately and applications often bundle a trimmed runtime.",
+      "rubric_points": ["JVM runs bytecode", "JRE = JVM + libraries for running programs", "JDK = JRE + development tools like javac", "Explains how they nest"],
+      "expected_keywords": ["bytecode", "javac", "JIT", "class libraries"],
+      "tags": ["java", "basics"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "What does it mean that Java is 'write once, run anywhere'?"
+    },
+    {
+      "topic": "Java",
+      "difficulty": "medium",
+      "text": "How does a HashMap work internally in Java?",
+      "reference_answer": "A HashMap stores entries in an array of buckets. To put a key, it calls the key's hashCode, spreads the bits, and uses it to pick a bucket index. If several keys land in the same bucket (a collision), they are stored in a linked list, and since Java 8 a bucket with many entries is converted into a balanced red-black tree, so worst-case lookup becomes O(log n) instead of O(n). Lookups use hashCode to find the bucket and equals to find the exact key, which is why both must be overridden consistently. When the number of entries exceeds capacity times the load factor (0.75 by default), the array is doubled and entries are rehashed.",
+      "rubric_points": ["Array of buckets indexed by hashCode", "Collisions handled by chaining (list, tree since Java 8)", "equals is used to match keys; hashCode/equals contract", "Resizing at load factor 0.75"],
+      "expected_keywords": ["hashCode", "equals", "bucket", "collision", "load factor", "rehash"],
+      "tags": ["java", "collections", "hashing"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "What happens if you use a mutable object as a HashMap key and then change it?"
+    },
+    {
+      "topic": "Java",
+      "difficulty": "hard",
+      "text": "What is the difference between the volatile keyword and synchronized in Java?",
+      "reference_answer": "volatile guarantees visibility and ordering for a single variable: writes by one thread are immediately visible to reads by other threads, and reads and writes are not reordered around it. It does not make compound actions atomic, so count++ on a volatile field is still a race. synchronized provides mutual exclusion: only one thread at a time can hold the monitor and run the block, and it also guarantees visibility because entering and leaving the block create happens-before relationships. Use volatile for simple flags or published references; use synchronized, locks or atomic classes such as AtomicInteger for read-modify-write operations.",
+      "rubric_points": ["volatile guarantees visibility and ordering, not atomicity", "synchronized gives mutual exclusion and visibility", "count++ example showing volatile is not enough", "Mentions alternatives like AtomicInteger or locks"],
+      "expected_keywords": ["visibility", "atomicity", "happens-before", "monitor", "AtomicInteger"],
+      "tags": ["java", "concurrency"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "Why does the double-checked locking singleton pattern need the instance field to be volatile?"
+    }
+  ]
+}

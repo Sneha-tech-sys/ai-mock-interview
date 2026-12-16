@@ -1,0 +1,13 @@
+target-version = "py311"
+line-length = 120
+extend-exclude = ["tests"]  # terse check scripts
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "ASYNC"]
+ignore = ["B008"]  # FastAPI's Depends()/File() defaults
+
+[lint.isort]
+known-first-party = ["app", "scripts"]
+
+[lint.per-file-ignores]
+"app/services/prompts.py" = ["E501"]  # prompt text reads better unwrapped
