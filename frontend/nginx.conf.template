@@ -11,22 +11,15 @@ server {
     # Audio answers can be up to 25 MB.
     client_max_body_size 26m;
 
-    add_header X-Content-Type-Options nosniff always;
-    add_header Referrer-Policy strict-origin-when-cross-origin always;
-    add_header X-Frame-Options DENY always;
-    # Microphone and camera are used by the answer recorder on this origin only.
-    add_header Permissions-Policy "microphone=(self), camera=(self), geolocation=()" always;
-    # Scripts only from this site (no inline or third-party scripts). Inline styles are
-    # allowed because the chart library sets them.
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
-    add_header Cross-Origin-Opener-Policy same-origin always;
-
+    # The API sets its own security headers (stricter CSP for JSON).
     location /api/ {
         proxy_pass ${BACKEND_URL}/;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
+        # Overwrite (don't append to) X-Forwarded-For: $remote_addr is already the real
+        # visitor IP, and a client-supplied value must not reach the rate limiter.
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         # Answer scoring and question generation can take a while.
         proxy_read_timeout 120s;
@@ -34,12 +27,14 @@ server {
 
     # Hashed build assets never change: cache them for a year.
     location /assets/ {
+        include /etc/nginx/snippets/security-headers.conf;
         add_header Cache-Control "public, max-age=31536000, immutable";
         try_files $uri =404;
     }
 
     # Client-side routes fall back to the app shell, which is never cached.
     location / {
+        include /etc/nginx/snippets/security-headers.conf;
         add_header Cache-Control "no-cache";
         try_files $uri /index.html;
     }

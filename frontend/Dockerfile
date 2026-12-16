@@ -15,5 +15,6 @@ ENV BACKEND_URL=http://backend:8000
 # Trusted proxy in front of nginx and the header carrying the visitor's IP.
 ENV REAL_IP_FROM=127.0.0.1/32 REAL_IP_HEADER=X-Real-IP
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80
