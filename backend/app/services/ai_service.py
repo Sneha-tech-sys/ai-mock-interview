@@ -119,7 +119,7 @@ class OpenAIProvider(AIProvider):
 def get_ai_provider() -> AIProvider:
     s = get_settings()
     if s.AI_PROVIDER == "fake":
-        if s.ENV == "production":
+        if s.is_production and not s.ALLOW_OFFLINE_AI:
             raise AIServiceError("AI_PROVIDER=fake is for local development only")
         from app.services.fake_ai import FakeAIProvider  # local import: fake_ai imports this module
 

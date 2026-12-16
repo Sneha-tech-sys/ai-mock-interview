@@ -16,7 +16,7 @@ export default function Profile() {
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
-      <h1 className="text-2xl font-semibold text-slate-900">Profile</h1>
+      <h1 className="text-xl font-semibold sm:text-2xl text-slate-900">Profile</h1>
       <dl className="card divide-y divide-slate-100 p-0 text-sm">
         {[
           ["Name", user.full_name || "—"],

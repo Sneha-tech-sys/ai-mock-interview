@@ -78,6 +78,20 @@
 @layer base {
   html {
     background-color: var(--color-canvas);
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Phones: scale the whole UI (text, spacing, buttons are all rem-based) down a notch,
+     so more fits on screen without anything looking cramped. */
+  @media (max-width: 639px) {
+    html {
+      font-size: 14.5px;
+    }
+    /* iOS zooms into inputs under 16px; keep form fields at 16px. */
+    input,
+    textarea,
+    select {
+      font-size: 16px !important;
+    }
   }
   body {
     @apply bg-canvas font-sans text-slate-900 antialiased;
@@ -110,7 +124,8 @@
 
 /* Tailwind v4: shared classes are declared with @utility so they can build on each other. */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition
+  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium
+    transition duration-150 select-none active:scale-[0.97]
     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500
     disabled:cursor-not-allowed disabled:opacity-50;
 }
@@ -129,7 +144,7 @@
 }
 
 @utility card {
-  @apply rounded-2xl border border-slate-200 bg-surface/80 p-5 shadow-card backdrop-blur-xl;
+  @apply rounded-2xl border border-slate-200 bg-surface/80 p-4 shadow-card backdrop-blur-xl sm:p-5;
 }
 
 @utility input {
@@ -151,4 +166,86 @@
 
 @utility text-gradient {
   @apply bg-linear-to-r from-accent-from to-accent-to bg-clip-text text-transparent;
+}
+
+/* ---- Motion: small, quick, and off when the user prefers reduced motion. ---- */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes draw-ring {
+  from {
+    stroke-dasharray: var(--ring);
+  }
+}
+@keyframes fill-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@utility page-enter {
+  animation: fade-up 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+/* Children appear one after another (cards in a grid, list rows). */
+@utility stagger {
+  & > * {
+    animation: fade-up 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  & > *:nth-child(2) { animation-delay: 40ms; }
+  & > *:nth-child(3) { animation-delay: 80ms; }
+  & > *:nth-child(4) { animation-delay: 120ms; }
+  & > *:nth-child(5) { animation-delay: 160ms; }
+  & > *:nth-child(6) { animation-delay: 200ms; }
+  & > *:nth-child(7) { animation-delay: 240ms; }
+  & > *:nth-child(n + 8) { animation-delay: 280ms; }
+}
+@utility animate-pop {
+  animation: pop 450ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+/* Score ring draws itself in; the element sets --ring to "0 <circumference>". */
+@utility animate-draw {
+  animation: draw-ring 900ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+}
+@utility animate-fill {
+  transform-origin: left;
+  animation: fill-bar 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Clickable cards lift slightly on hover (mouse only) and press in on tap. */
+@utility card-link {
+  @apply transition duration-200 active:scale-[0.985];
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
 }

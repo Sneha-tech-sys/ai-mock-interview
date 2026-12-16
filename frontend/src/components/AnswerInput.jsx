@@ -61,9 +61,9 @@ export default function AnswerInput({ maxSeconds = 300, disabled = false, onSubm
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <span className="text-xs text-slate-500 tabular-nums">{text.length}/{MAX_TEXT}</span>
-            <button type="submit" className="btn-primary" disabled={disabled || !text.trim()}>
+            <button type="submit" className="btn-primary flex-1 sm:flex-none" disabled={disabled || !text.trim()}>
               Submit answer
             </button>
           </div>

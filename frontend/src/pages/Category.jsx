@@ -66,7 +66,7 @@ export default function Category() {
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <Link to="/dashboard" className="text-sm text-slate-500 hover:text-slate-700">← Dashboard</Link>
-        <h1 className="mt-2 text-2xl font-semibold text-slate-900">{category.name}</h1>
+        <h1 className="mt-2 text-xl font-semibold sm:text-2xl text-slate-900">{category.name}</h1>
         <p className="mt-1 text-sm text-slate-600">{category.description}</p>
       </div>
 

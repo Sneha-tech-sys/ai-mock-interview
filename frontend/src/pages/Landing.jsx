@@ -91,12 +91,12 @@ export default function Landing() {
       </header>
 
       <main className="mx-auto max-w-6xl px-6 pt-12 pb-24 sm:pt-20">
-        <div className="grid items-center gap-14 lg:grid-cols-[1.1fr_1fr]">
+        <div className="page-enter grid items-center gap-10 sm:gap-14 lg:grid-cols-[1.1fr_1fr]">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
               <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" /> AI interviewer · voice or text
             </span>
-            <h1 className="mt-5 text-4xl leading-[1.1] font-bold text-slate-900 sm:text-6xl">
+            <h1 className="mt-5 text-3xl leading-[1.1] font-bold text-slate-900 sm:text-6xl">
               Practise interviews until they <span className="text-gradient">feel easy.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-slate-600">
@@ -114,7 +114,7 @@ export default function Landing() {
           <PreviewCard />
         </div>
 
-        <div className="mt-24 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="stagger mt-16 grid gap-4 sm:mt-24 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
           {FEATURES.map((f) => (
             <div key={f.title} className="card transition hover:-translate-y-0.5 hover:border-indigo-300">
               <span className="text-gradient text-2xl" aria-hidden="true">{f.icon}</span>

@@ -80,7 +80,7 @@ export default function History() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold text-slate-900">History</h1>
+      <h1 className="text-xl font-semibold sm:text-2xl text-slate-900">History</h1>
 
       <div className="flex flex-wrap gap-3">
         <label className="sr-only" htmlFor="f-category">Category</label>
@@ -113,7 +113,7 @@ export default function History() {
           {groupByDay(attempts).map((group) => (
             <section key={group.day}>
               <h2 className="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">{group.day}</h2>
-              <ul className="card divide-y divide-slate-100 p-0">
+              <ul className="card stagger divide-y divide-slate-100 p-0 sm:p-0">
                 {group.items.map((a) => (
                   <li key={a.id}>
                     <Link to={`/attempt/${a.id}`} className="flex items-center justify-between gap-4 px-5 py-3 hover:bg-slate-50">

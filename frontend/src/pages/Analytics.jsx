@@ -14,7 +14,7 @@ function StatTile({ label, value, hint }) {
   return (
     <div className="card">
       <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-1 text-3xl font-semibold text-slate-900 tabular-nums">{value}</p>
+      <p className="mt-1 text-2xl font-semibold sm:text-3xl text-slate-900 tabular-nums">{value}</p>
       {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
     </div>
   );
@@ -105,7 +105,7 @@ export default function Analytics() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Analytics</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl text-slate-900">Analytics</h1>
         <p className="mt-1 text-sm text-slate-600">How you're doing across topics, and where to focus next.</p>
       </div>
 

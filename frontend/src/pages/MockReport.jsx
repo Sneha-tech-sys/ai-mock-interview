@@ -108,7 +108,7 @@ export default function MockReport() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold tracking-wide text-indigo-700 uppercase">Mock interview report</p>
-          <h1 className="text-2xl font-semibold text-slate-900">
+          <h1 className="text-xl font-semibold sm:text-2xl text-slate-900">
             {session.category_name} · {DIFFICULTY_LABEL[session.difficulty]}
           </h1>
           <p className="text-sm text-slate-500">{formatDateTime(session.started_at)}</p>
@@ -120,7 +120,7 @@ export default function MockReport() {
 
       <div className="card space-y-6 print:border-0 print:shadow-none">
         <div className="flex flex-col items-center gap-2 text-center">
-          <p className="text-5xl font-bold text-slate-900 tabular-nums">
+          <p className="animate-pop text-4xl font-bold sm:text-5xl text-slate-900 tabular-nums">
             {report.overall_score.toFixed(1)}
             <span className="text-xl font-medium text-slate-500">/10</span>
           </p>

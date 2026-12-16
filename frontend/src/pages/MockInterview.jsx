@@ -241,7 +241,7 @@ function MockInterviewPage({ sessionId }) {
             <ReadAloudButton key={question.id} text={question.text} />
           </span>
         </div>
-        <h2 className="text-xl leading-snug font-semibold text-slate-900">{question.text}</h2>
+        <h2 className="text-lg leading-snug font-semibold text-slate-900 sm:text-xl">{question.text}</h2>
       </div>
 
       {phase !== "result" && (
@@ -258,8 +258,8 @@ function MockInterviewPage({ sessionId }) {
           )}
           <ErrorMessage>{error}</ErrorMessage>
           {phase === "answering" && (
-            <div className="flex flex-wrap justify-between gap-3 border-t border-slate-100 pt-4">
-              <button type="button" className="text-sm font-medium text-rose-700 hover:underline" onClick={endEarly}>
+            <div className="flex flex-col-reverse items-stretch gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <button type="button" className="py-1 text-sm font-medium text-rose-700 hover:underline" onClick={endEarly}>
                 End interview
               </button>
               <button type="button" className="btn-secondary" onClick={skip} disabled={busy}>
@@ -296,8 +296,8 @@ function MockInterviewPage({ sessionId }) {
             </details>
           </div>
           <ErrorMessage>{error}</ErrorMessage>
-          <div className="flex flex-wrap justify-between gap-3">
-            <button type="button" className="text-sm font-medium text-rose-700 hover:underline" onClick={endEarly}>
+          <div className="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <button type="button" className="py-1 text-sm font-medium text-rose-700 hover:underline" onClick={endEarly}>
               End interview
             </button>
             <button type="button" className="btn-primary" onClick={advance} disabled={busy}>

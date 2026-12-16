@@ -3,6 +3,11 @@ server {
     server_name _;
     root /usr/share/nginx/html;
 
+    # Behind another proxy (e.g. Cloudflare Tunnel), take the visitor's IP from its header,
+    # but only when the request comes from that proxy. Defaults trust nothing extra.
+    set_real_ip_from ${REAL_IP_FROM};
+    real_ip_header ${REAL_IP_HEADER};
+
     # Audio answers can be up to 25 MB.
     client_max_body_size 26m;
 

@@ -1,0 +1,68 @@
+# Production stack behind a reverse proxy / Cloudflare Tunnel.
+#   cp .env.prod.example .env.prod   # then fill it in
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# Only the frontend is published, on 127.0.0.1:${APP_PORT}; Postgres, Redis and the API
+# stay on the internal network (nginx proxies /api to the backend).
+name: ai-mock-interview
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: interview
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: interview_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U interview -d interview_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env.prod
+    environment:
+      ENV: production
+      DATABASE_URL: postgresql+asyncpg://interview:${POSTGRES_PASSWORD}@postgres:5432/interview_db
+      REDIS_URL: redis://redis:6379/0
+      COOKIE_PATH: /api/auth
+      COOKIE_SECURE: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:8000
+      # Requests reach nginx from the tunnel through Docker's network gateway;
+      # trust only those for the visitor-IP header.
+      REAL_IP_FROM: ${REAL_IP_FROM:-172.16.0.0/12}
+      REAL_IP_HEADER: ${REAL_IP_HEADER:-CF-Connecting-IP}
+    ports:
+      - "127.0.0.1:${APP_PORT:-4800}:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  redisdata:

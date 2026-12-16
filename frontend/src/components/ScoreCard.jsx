@@ -33,7 +33,7 @@ function ScoreDial({ score }) {
   const circumference = 2 * Math.PI * radius;
   const stroke = score >= 8 ? "#10b981" : score >= 5 ? "#f59e0b" : "#f43f5e";
   return (
-    <div className="flex flex-col items-center">
+    <div className="animate-pop flex flex-col items-center">
       <svg width="112" height="112" viewBox="0 0 112 112" role="img" aria-label={`Score ${score} out of 10, ${band.label}`}>
         <circle cx="56" cy="56" r={radius} fill="none" className="stroke-slate-200" strokeWidth="10" />
         <circle
@@ -45,6 +45,8 @@ function ScoreDial({ score }) {
           strokeWidth="10"
           strokeLinecap="round"
           strokeDasharray={`${(score / 10) * circumference} ${circumference}`}
+          className="animate-draw"
+          style={{ "--ring": `0 ${circumference}` }}
           transform="rotate(-90 56 56)"
         />
         <text x="56" y="54" textAnchor="middle" className="fill-slate-900 text-3xl font-bold">

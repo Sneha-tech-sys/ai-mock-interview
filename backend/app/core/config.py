@@ -42,6 +42,8 @@ class Settings(BaseSettings):
 
     # AI. "fake" = offline provider for local development (refused when ENV=production).
     AI_PROVIDER: Literal["openai", "fake"] = "openai"
+    # Explicit opt-in to run a public demo with the offline provider (no OpenAI key yet).
+    ALLOW_OFFLINE_AI: bool = False
     OPENAI_API_KEY: str = ""
     OPENAI_CHAT_MODEL: str = "gpt-4o-mini"
     OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
@@ -87,8 +89,8 @@ class Settings(BaseSettings):
         problems = []
         if not self.COOKIE_SECURE:
             problems.append("COOKIE_SECURE must be true (refresh cookie over HTTPS only)")
-        if self.AI_PROVIDER == "fake":
-            problems.append("AI_PROVIDER=fake is for local development only")
+        if self.AI_PROVIDER == "fake" and not self.ALLOW_OFFLINE_AI:
+            problems.append("AI_PROVIDER=fake is for local development (set ALLOW_OFFLINE_AI=true for a demo)")
         if "change" in self.JWT_SECRET.lower() or len(set(self.JWT_SECRET)) < 10:
             problems.append("JWT_SECRET looks like a placeholder; generate a random one")
         if any(o == "*" or "localhost" in o for o in self.cors_origins):

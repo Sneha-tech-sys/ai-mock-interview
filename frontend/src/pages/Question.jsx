@@ -93,7 +93,7 @@ function QuestionPage({ id }) {
             <ReadAloudButton text={question.text} />
           </span>
         </div>
-        <h1 className="text-xl leading-snug font-semibold text-slate-900">{question.text}</h1>
+        <h1 className="text-lg leading-snug font-semibold text-slate-900 sm:text-xl">{question.text}</h1>
       </div>
 
       {!result && (
@@ -123,7 +123,7 @@ function QuestionPage({ id }) {
             </p>
           )}
           <ErrorMessage>{next.error}</ErrorMessage>
-          <div className="flex flex-wrap justify-center gap-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-3">
             {categorySlug && (
               <button
                 type="button"

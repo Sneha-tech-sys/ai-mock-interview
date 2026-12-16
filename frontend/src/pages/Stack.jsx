@@ -71,9 +71,9 @@ export default function Stack() {
   if (!categories.length && !error) return <LoadIndicator />;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 pb-28 md:pb-0">
+    <div className="mx-auto max-w-3xl space-y-6 pb-36 md:pb-0">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">My stack</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl text-slate-900">My stack</h1>
         <p className="mt-1 text-sm text-slate-600">
           Pick the technologies you work with. Your mock interview will rotate through them, like a real interview for your role.
         </p>
@@ -124,7 +124,7 @@ export default function Stack() {
       <ErrorMessage>{error}</ErrorMessage>
 
       {/* Sticky on phones, above the bottom tab bar. */}
-      <div className="card fixed inset-x-3 bottom-20 z-10 space-y-3 md:static md:inset-auto">
+      <div className="card fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 space-y-3 shadow-lg md:static md:inset-auto md:shadow-card">
         <div className="flex flex-wrap items-center gap-3">
           <div className="inline-flex rounded-lg bg-slate-100 p-1">
             {DIFFICULTIES.map((d) => (
