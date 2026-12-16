@@ -104,4 +104,21 @@ async def emb():
     return a, b
 a, b = asyncio.run(emb())
 check("embedding cache reuses vectors", calls["embed"] == 3 and b[0] == a[1] and b[1] == a[0] and len(b) == 3)
+# ---- security hardening
+r = c.get("/auth/me")  # 401, but headers apply to every response
+check("security headers on API", r.headers.get("x-content-type-options") == "nosniff"
+      and r.headers.get("x-frame-options") == "DENY" and "default-src 'none'" in r.headers.get("content-security-policy", ""))
+codes = [c.post("/auth/login", json={"email": "victim@example.com", "password": f"guess{i}"}).status_code for i in range(11)]
+check("login brute force limited per account", codes[:10] == [401] * 10 and codes[10] == 429)
+check("429 says when to retry", c.post("/auth/login", json={"email": "victim@example.com", "password": "x"}).headers.get("retry-after"))
+check("other accounts not blocked", c.post("/auth/login", json={"email": "other@example.com", "password": "nope"}).status_code == 401)
+# A stale refresh cookie (old path / old secret) must not shadow the real one
+c.cookies.clear()
+r = c.post("/auth/signup", json={"email": "stale-cookie@example.com", "password": "Sup3r-Secret-pw"})
+check("signup expires legacy path=/ cookie", any("path=/;" in h.lower() or h.lower().endswith("path=/")
+      for h in r.headers.get_list("set-cookie")))
+good = c.cookies.get("refresh_token"); c.cookies.clear()
+stale = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIiwidHlwZSI6InJlZnJlc2gifQ.bad-signature"
+r = c.post("/auth/refresh", headers={"Cookie": f"refresh_token={stale}; refresh_token={good}"})
+check("refresh skips a stale duplicate cookie", r.status_code == 200)
 print("ALL PASSED")

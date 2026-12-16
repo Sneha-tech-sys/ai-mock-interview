@@ -5,13 +5,15 @@ import ThemeToggle from "./ThemeToggle";
 
 const LINKS = [
   { to: "/dashboard", label: "Dashboard" },
+  { to: "/stack", label: "My stack" },
+  { to: "/resume", label: "Resume" },
   { to: "/history", label: "History" },
   { to: "/analytics", label: "Analytics" },
   { to: "/notes", label: "Notes" },
 ];
 
 function linkClass({ isActive }) {
-  return `rounded-md px-3 py-2 text-sm font-medium ${
+  return `rounded-md px-2.5 py-2 text-sm font-medium ${
     isActive ? "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
   }`;
 }
@@ -27,14 +29,14 @@ export default function Navbar() {
     .join("");
 
   return (
-    <header className="sticky top-0 z-20 border-b print:hidden border-slate-200 bg-surface/70 backdrop-blur-xl">
+    <header className="sticky top-0 z-20 border-b pt-[env(safe-area-inset-top)] print:hidden border-slate-200 bg-surface/70 backdrop-blur-xl">
       <nav className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
         <Link to="/dashboard" className="flex items-center gap-2 font-semibold text-slate-900">
           <span className="logo-mark h-7 w-7 text-xs">AI</span>
           Mock Interview
         </Link>
 
-        <div className="hidden items-center gap-1 sm:flex">
+        <div className="hidden items-center gap-0.5 md:flex">
           {LINKS.map((l) => (
             <NavLink key={l.to} to={l.to} className={linkClass}>
               {l.label}
@@ -50,7 +52,7 @@ export default function Navbar() {
           </NavLink>
         </div>
 
-        <div className="flex items-center gap-1 sm:hidden">
+        <div className="flex items-center gap-1 md:hidden">
         <ThemeToggle />
         <button
           type="button"
@@ -67,7 +69,7 @@ export default function Navbar() {
       </nav>
 
       {open && (
-        <div className="flex flex-col gap-1 border-t border-slate-200 px-4 py-2 sm:hidden">
+        <div className="flex flex-col gap-1 border-t border-slate-200 px-4 py-2 md:hidden">
           {[...LINKS, { to: "/profile", label: "Profile" }].map((l) => (
             <NavLink key={l.to} to={l.to} className={linkClass} onClick={() => setOpen(false)}>
               {l.label}

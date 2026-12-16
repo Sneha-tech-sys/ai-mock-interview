@@ -16,6 +16,8 @@ import NotesList from "./pages/NotesList";
 import NotFound from "./pages/NotFound";
 import Profile from "./pages/Profile";
 import Question from "./pages/Question";
+import Resume from "./pages/Resume";
+import Stack from "./pages/Stack";
 import Signup from "./pages/Signup";
 
 // Markdown + syntax highlighting is heavy; load it only when a note is opened.
@@ -39,6 +41,8 @@ export default function App() {
           <Route path="/question/:id" element={<Question />} />
           <Route path="/attempt/:id" element={<AttemptDetail />} />
           <Route path="/history" element={<History />} />
+          <Route path="/stack" element={<Stack />} />
+          <Route path="/resume" element={<Resume />} />
           <Route path="/mock/:sessionId" element={<MockInterview />} />
           <Route path="/mock/:sessionId/report" element={<MockReport />} />
           <Route

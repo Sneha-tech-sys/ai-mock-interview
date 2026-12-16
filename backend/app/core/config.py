@@ -1,6 +1,7 @@
 from functools import lru_cache
+from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,6 +21,11 @@ class Settings(BaseSettings):
     # Database / cache
     DATABASE_URL: str
     REDIS_URL: str = "redis://localhost:6379/0"
+    DB_POOL_SIZE: int = 10
+    DB_MAX_OVERFLOW: int = 20
+    # Set true behind a transaction-mode pooler (PgBouncer, Supabase/Neon poolers), which
+    # can't keep server-side prepared statements between transactions.
+    DB_POOLER_MODE: bool = False
 
     # Auth
     JWT_SECRET: str = Field(min_length=32)
@@ -34,7 +40,8 @@ class Settings(BaseSettings):
     # CORS (comma-separated)
     CORS_ORIGINS: str = "http://localhost:5173"
 
-    # AI
+    # AI. "fake" = offline provider for local development (refused when ENV=production).
+    AI_PROVIDER: Literal["openai", "fake"] = "openai"
     OPENAI_API_KEY: str = ""
     OPENAI_CHAT_MODEL: str = "gpt-4o-mini"
     OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
@@ -54,6 +61,9 @@ class Settings(BaseSettings):
     FREE_TIER_DAILY_GENERATIONS: int = 20
     # Mock interviews per day; answers inside one don't use FREE_TIER_DAILY_EVALS.
     FREE_TIER_DAILY_MOCKS: int = 3
+    # Resume uploads (each one is an AI call to build the profile).
+    FREE_TIER_DAILY_RESUME_UPLOADS: int = 5
+    MAX_RESUME_MB: int = 5
 
     # Storage
     CLOUDINARY_URL: str = ""
@@ -68,6 +78,24 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.ENV.lower() == "production"
+
+    @model_validator(mode="after")
+    def _safe_in_production(self) -> "Settings":
+        """Refuse to start production with settings that would be insecure."""
+        if not self.is_production:
+            return self
+        problems = []
+        if not self.COOKIE_SECURE:
+            problems.append("COOKIE_SECURE must be true (refresh cookie over HTTPS only)")
+        if self.AI_PROVIDER == "fake":
+            problems.append("AI_PROVIDER=fake is for local development only")
+        if "change" in self.JWT_SECRET.lower() or len(set(self.JWT_SECRET)) < 10:
+            problems.append("JWT_SECRET looks like a placeholder; generate a random one")
+        if any(o == "*" or "localhost" in o for o in self.cors_origins):
+            problems.append("CORS_ORIGINS must list your real site, not * or localhost")
+        if problems:
+            raise ValueError("Unsafe production settings: " + "; ".join(problems))
+        return self
 
 
 @lru_cache

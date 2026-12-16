@@ -10,7 +10,16 @@ import { dayStreak, errorMessage, formatDateTime } from "../utils/format";
 // The charting library is large; load it after the rest of the dashboard.
 const ScoreTrendChart = lazy(() => import("../components/ScoreTrendChart"));
 
-const CATEGORY_ICONS = { languages: "{ }", "cs-fundamentals": "⚙", "system-design": "◫", hr: "☺" };
+const CATEGORY_ICONS = {
+  languages: "{ }",
+  "cs-fundamentals": "⚙",
+  "system-design": "◫",
+  frontend: "</>",
+  backend: "λ",
+  databases: "⛁",
+  devops: "∞",
+  hr: "☺",
+};
 
 function StatTile({ label, value, hint }) {
   return (
@@ -60,7 +69,22 @@ export default function Dashboard() {
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">{firstName ? `Hi ${firstName}` : "Welcome"} 👋</h1>
-        <p className="mt-1 text-sm text-slate-600">Pick a category to start a practice question.</p>
+        <p className="mt-1 text-sm text-slate-600">Start a mock interview on your stack, from your resume, or pick a category.</p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Link to="/stack" className="card group relative overflow-hidden transition hover:border-indigo-300">
+          <span aria-hidden="true" className="absolute -top-10 -right-10 h-32 w-32 rounded-full bg-linear-to-br from-accent-from/30 to-accent-to/20 blur-2xl" />
+          <p className="text-xs font-semibold tracking-wide text-indigo-700 uppercase">Mock interview</p>
+          <p className="mt-1 text-lg font-semibold text-slate-900">My stack →</p>
+          <p className="mt-1 text-sm text-slate-600">Pick React, Node.js, PostgreSQL, Docker… and get a mixed interview for your role.</p>
+        </Link>
+        <Link to="/resume" className="card group relative overflow-hidden transition hover:border-indigo-300">
+          <span aria-hidden="true" className="absolute -top-10 -right-10 h-32 w-32 rounded-full bg-linear-to-br from-accent-to/30 to-accent-from/20 blur-2xl" />
+          <p className="text-xs font-semibold tracking-wide text-indigo-700 uppercase">Personal</p>
+          <p className="mt-1 text-lg font-semibold text-slate-900">From my resume →</p>
+          <p className="mt-1 text-sm text-slate-600">Upload your resume and get asked about your own projects and experience.</p>
+        </Link>
       </div>
 
       <ErrorMessage onRetry={load}>{error}</ErrorMessage>

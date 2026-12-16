@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.schemas.ai import RubricCheck
+from app.schemas.ai import Correction, RubricCheck
 from app.schemas.question import Difficulty
 
 
@@ -34,6 +34,8 @@ class AttemptResult(BaseModel):
     simple_explanation: str
     missing_points: list[str]
     improvement_tips: list[str]
+    improved_answer: str = ""
+    corrections: list[Correction] = []
 
     reference_answer: str
     follow_up_question: str | None

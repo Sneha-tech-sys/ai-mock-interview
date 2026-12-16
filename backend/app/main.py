@@ -10,7 +10,7 @@ from app.core.config import get_settings
 from app.core.deps import DbSession
 from app.core.redis import close_redis, get_redis, init_redis
 from app.db.session import engine
-from app.routers import admin, attempts, auth, categories, mock, notes, questions
+from app.routers import admin, attempts, auth, categories, mock, notes, questions, resume
 from app.services.ai_service import AIServiceError
 
 settings = get_settings()
@@ -31,14 +31,37 @@ app = FastAPI(
     # Hide interactive docs in production.
     docs_url=None if settings.is_production else "/docs",
     redoc_url=None,
+    openapi_url=None if settings.is_production else "/openapi.json",
 )
+
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    # The API only returns JSON: nothing in a response may load or run anything.
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Cross-Origin-Resource-Policy": "same-site",
+    "Cache-Control": "no-store",
+}
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    if settings.COOKIE_SECURE:  # served over HTTPS
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
+
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,  # needed for the refresh-token cookie
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+    max_age=600,
 )
 
 
@@ -57,6 +80,7 @@ app.include_router(categories.router)
 app.include_router(questions.router)
 app.include_router(attempts.router)
 app.include_router(mock.router)
+app.include_router(resume.router)
 app.include_router(notes.router)
 app.include_router(admin.router)
 

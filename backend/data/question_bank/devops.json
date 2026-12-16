@@ -1,0 +1,454 @@
+{
+  "category": "devops",
+  "questions": [
+    {
+      "topic": "Docker",
+      "difficulty": "easy",
+      "text": "What is Docker, and how are containers different from virtual machines?",
+      "reference_answer": "Docker is a platform for building, shipping and running applications in containers. A container packages an application with its dependencies, so it runs the same way on a laptop, a CI server and production. A virtual machine runs a full guest operating system with its own kernel on top of a hypervisor, so it is heavy, takes more memory and can take a minute to boot. Containers share the host's kernel and are isolated using Linux features such as namespaces (for processes, network and file systems) and cgroups (for CPU and memory limits). That makes them lightweight, fast to start and dense, but their isolation is weaker than a VM's. In practice, containers often run inside VMs in the cloud, combining both.",
+      "rubric_points": [
+        "Container packages app with dependencies for consistent environments",
+        "VMs include a full guest OS and kernel via a hypervisor",
+        "Containers share the host kernel using namespaces and cgroups",
+        "Trade-off: containers lighter and faster, VMs stronger isolation"
+      ],
+      "expected_keywords": ["container", "image", "virtual machine", "hypervisor", "kernel", "namespaces", "cgroups"],
+      "tags": ["docker", "containers", "basics"],
+      "estimated_time_sec": 90,
+      "follow_up_question": "Can you run a Windows container on a Linux host? Why or why not?"
+    },
+    {
+      "topic": "Docker",
+      "difficulty": "medium",
+      "text": "What is the difference between CMD and ENTRYPOINT in a Dockerfile, and between the shell and exec forms?",
+      "reference_answer": "ENTRYPOINT defines the main executable that always runs when the container starts. CMD provides default arguments, or a default command if there is no ENTRYPOINT, and it is replaced by anything you pass after the image name in docker run. A common pattern is ENTRYPOINT [\"python\", \"app.py\"] with CMD [\"--port\", \"8000\"], so users can change the arguments easily; ENTRYPOINT itself is overridden only with the --entrypoint flag. Both have an exec form (a JSON array) and a shell form (a plain string). The shell form runs the command through /bin/sh -c, so the shell becomes PID 1 and does not forward SIGTERM to your app, which breaks graceful shutdown. The exec form runs your process directly as PID 1, so it receives signals. Prefer the exec form, and use a small init such as docker run --init or tini if your process does not handle signals or reap child processes.",
+      "rubric_points": [
+        "ENTRYPOINT is the fixed executable; CMD gives default arguments or command",
+        "CMD is overridden by docker run arguments; ENTRYPOINT needs --entrypoint",
+        "Explains exec form (JSON array) vs shell form (/bin/sh -c)",
+        "Shell form breaks signal handling because the shell is PID 1"
+      ],
+      "expected_keywords": ["CMD", "ENTRYPOINT", "exec form", "shell form", "PID 1", "SIGTERM", "--entrypoint"],
+      "tags": ["docker", "dockerfile", "signals"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "Why does docker stop sometimes take exactly 10 seconds to stop a container?"
+    },
+    {
+      "topic": "Docker",
+      "difficulty": "hard",
+      "text": "How do you make a production Docker image small and secure?",
+      "reference_answer": "Start from a small, trusted base image such as a slim, Alpine or distroless image, and pin it to a specific version or digest so builds are repeatable. Use multi-stage builds so compilers, build tools and source code stay out of the final image. Add a .dockerignore so .git, local env files and node_modules are not copied in. Run the app as a non-root user with the USER instruction, and avoid installing unneeded packages, shells or debugging tools. Never bake secrets into the image through ENV, ARG or COPY, because they stay visible in the layers and history; with BuildKit, use RUN --mount=type=secret for build-time secrets. Scan images in CI with tools like Trivy, Grype or Docker Scout, rebuild regularly to pick up security patches, and consider signing images (for example with cosign). At runtime, add limits such as a read-only root file system, dropped Linux capabilities and memory and CPU limits.",
+      "rubric_points": [
+        "Minimal, pinned base image (slim, Alpine, distroless, or digest)",
+        "Multi-stage build and .dockerignore to reduce size",
+        "Runs as non-root user",
+        "No secrets in layers; uses BuildKit secret mounts",
+        "Image scanning, regular rebuilds or runtime hardening"
+      ],
+      "expected_keywords": ["multi-stage", "distroless", "non-root", "USER", ".dockerignore", "--mount=type=secret", "image scanning", "Trivy"],
+      "tags": ["docker", "security", "optimization"],
+      "estimated_time_sec": 210,
+      "follow_up_question": "A developer passed a database password with ARG during the build. Why is that a problem, and how do you fix it?"
+    },
+    {
+      "topic": "Kubernetes",
+      "difficulty": "easy",
+      "text": "What is a Kubernetes namespace, and why would you use namespaces?",
+      "reference_answer": "A namespace is a way to divide one Kubernetes cluster into separate virtual areas. Names of resources such as Pods, Services and Deployments must be unique only inside a namespace, so two teams can each have a Service called api. Namespaces are used to separate teams, applications or environments like dev and staging, and they are the scope for RBAC rules, ResourceQuotas, LimitRanges and many NetworkPolicies. Services in other namespaces are reached with DNS names such as api.payments.svc.cluster.local. Kubernetes starts with namespaces like default, kube-system and kube-public. Some resources are cluster-wide and do not belong to a namespace, such as Nodes, PersistentVolumes and ClusterRoles. Namespaces are a soft boundary, not strong security isolation, so by default Pods in different namespaces can still talk to each other unless NetworkPolicies block it.",
+      "rubric_points": [
+        "Namespaces divide a cluster into logical groups with unique names inside each",
+        "Used for teams or environments, RBAC, quotas",
+        "Cross-namespace DNS names or cluster-scoped resources",
+        "Not strong isolation; network traffic allowed unless NetworkPolicies restrict it"
+      ],
+      "expected_keywords": ["namespace", "RBAC", "ResourceQuota", "NetworkPolicy", "kube-system", "cluster-scoped"],
+      "tags": ["kubernetes", "namespaces", "basics"],
+      "estimated_time_sec": 90,
+      "follow_up_question": "How would you stop Pods in the dev namespace from reaching databases in the prod namespace?"
+    },
+    {
+      "topic": "Kubernetes",
+      "difficulty": "medium",
+      "text": "A Pod is stuck in CrashLoopBackOff. How do you debug it?",
+      "reference_answer": "CrashLoopBackOff means the container keeps starting and exiting, and Kubernetes waits longer and longer between restarts. First run kubectl describe pod to see events, the last state, the exit code and the reason, such as OOMKilled (exit code 137 because of the memory limit), a failed liveness probe, or a missing ConfigMap or Secret. Then check the application output with kubectl logs, and use kubectl logs --previous to see the logs of the container that crashed, since the current one may have just started. Common causes are a bad command or entrypoint, missing environment variables or config, a database that cannot be reached at startup, too-low memory limits, a liveness probe that fires before the app is ready, or file permission problems. If the image has no shell, kubectl debug can attach an ephemeral debug container. Fix the cause, then watch the rollout with kubectl get pods -w.",
+      "rubric_points": [
+        "Explains CrashLoopBackOff as repeated container crashes with backoff",
+        "Uses kubectl describe pod for events, exit code and reason",
+        "Uses kubectl logs --previous for the crashed container",
+        "Lists common causes: OOMKilled/137, bad config or command, probe failures, missing secrets",
+        "Mentions kubectl debug or similar for deeper inspection"
+      ],
+      "expected_keywords": ["CrashLoopBackOff", "kubectl describe", "kubectl logs --previous", "exit code", "OOMKilled", "liveness probe", "kubectl debug"],
+      "tags": ["kubernetes", "troubleshooting", "kubectl"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "How is CrashLoopBackOff different from ImagePullBackOff, and how would you debug the latter?"
+    },
+    {
+      "topic": "Kubernetes",
+      "difficulty": "hard",
+      "text": "Explain resource requests and limits in Kubernetes and how the Horizontal Pod Autoscaler uses them.",
+      "reference_answer": "A request is the amount of CPU and memory the scheduler reserves for a container; a Pod is placed only on a node with enough unreserved capacity. A limit is the maximum the container may use. Going over the CPU limit causes throttling, while going over the memory limit gets the container OOMKilled. Requests and limits also set the Pod's QoS class: Guaranteed when requests equal limits, Burstable when they differ, and BestEffort when none are set, and BestEffort Pods are evicted first under node pressure. The Horizontal Pod Autoscaler (autoscaling/v2) changes the replica count of a Deployment based on metrics from the metrics server or custom metrics. CPU utilization targets are measured as a percentage of the request, so without requests the HPA cannot compute utilization. It roughly computes desired replicas as current replicas times current value divided by target, within min and max replicas, with stabilization windows to avoid flapping. Many teams set memory limits but avoid tight CPU limits to reduce throttling.",
+      "rubric_points": [
+        "Requests are used for scheduling; limits cap usage",
+        "CPU over limit is throttled, memory over limit is OOMKilled",
+        "Mentions QoS classes (Guaranteed, Burstable, BestEffort)",
+        "HPA scales replicas based on metrics; CPU utilization is relative to requests",
+        "Mentions min/max replicas, the scaling formula or stabilization"
+      ],
+      "expected_keywords": ["requests", "limits", "scheduler", "throttling", "OOMKilled", "QoS", "Horizontal Pod Autoscaler", "metrics server"],
+      "tags": ["kubernetes", "autoscaling", "resources"],
+      "estimated_time_sec": 240,
+      "follow_up_question": "Your HPA does not scale even under heavy load and shows unknown for the current CPU. What would you check?"
+    },
+    {
+      "topic": "CI/CD",
+      "difficulty": "easy",
+      "text": "What does 'build once, deploy many' mean in a CI/CD pipeline, and why is it important?",
+      "reference_answer": "Build once, deploy many means the pipeline builds a single artifact, such as a Docker image or a packaged binary, exactly once for a given commit, gives it a unique version tag such as the commit SHA, and stores it in an artifact registry. The same artifact is then promoted through test, staging and production, and only the configuration differs between environments, supplied through environment variables, config files or secrets. This matters because what you tested is exactly what you release; rebuilding for each environment can pull in different dependency versions or build settings and create bugs that never appeared in staging. It also makes deployments faster, makes rollbacks simple because older artifacts are still in the registry, and gives a clear audit trail from a running version back to its commit.",
+      "rubric_points": [
+        "Single artifact built once per commit and versioned",
+        "Same artifact promoted through all environments",
+        "Configuration injected per environment, not baked in",
+        "Benefits: tested equals released, faster deploys, easy rollback, traceability"
+      ],
+      "expected_keywords": ["artifact", "registry", "immutable", "commit SHA", "promote", "environment configuration"],
+      "tags": ["ci-cd", "artifacts", "best-practices"],
+      "estimated_time_sec": 90,
+      "follow_up_question": "Why is tagging images only with latest a problem for this approach?"
+    },
+    {
+      "topic": "CI/CD",
+      "difficulty": "medium",
+      "text": "Your CI pipeline takes 40 minutes. How would you make it faster?",
+      "reference_answer": "First measure: look at which jobs and steps take the most time instead of guessing. Then cache dependencies, for example with actions/cache or the built-in cache option of setup actions in GitHub Actions, and cache Docker layers with BuildKit cache backends such as the GitHub Actions cache or a registry cache. Run independent jobs in parallel, use a matrix only where needed, and split large test suites across several runners. Put fast checks such as linting and unit tests first and fail fast, so developers get feedback in minutes. Run expensive tests only when relevant files change, using path filters, or move slow end-to-end tests to a later stage or a nightly run. Use concurrency settings to cancel outdated runs on the same branch, fix or quarantine flaky tests that cause reruns, and consider larger runners for CPU-heavy builds.",
+      "rubric_points": [
+        "Measures first to find the slowest steps",
+        "Caches dependencies and Docker layers",
+        "Parallelizes jobs and splits tests",
+        "Fails fast and orders quick checks first",
+        "Uses path filters, cancels outdated runs, or fixes flaky tests"
+      ],
+      "expected_keywords": ["caching", "parallel jobs", "test splitting", "fail fast", "path filters", "Docker layer cache", "flaky tests"],
+      "tags": ["ci-cd", "performance", "github-actions"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "How would you make sure caching does not cause builds to use stale or wrong dependencies?"
+    },
+    {
+      "topic": "CI/CD",
+      "difficulty": "hard",
+      "text": "How do you handle database schema migrations in an automated CD pipeline?",
+      "reference_answer": "Migrations should be versioned in the repository with a tool such as Flyway, Liquibase, Alembic or Prisma Migrate, and run automatically as a separate, single step in the pipeline, for example a Kubernetes Job or a pipeline job before the app rollout, not by every app instance on startup, which can cause several instances to race. Every migration must be backward compatible with the code that is currently running, because during a rolling or canary deploy old and new versions run together. That means the expand and contract pattern: add new columns or tables first, deploy code that uses them, backfill in batches, and remove old structures in a later release. Test migrations in CI against a real database and against a copy of production-sized data in staging. Set lock timeouts so a migration fails fast instead of blocking traffic. Since rolling back schema changes is risky, prefer fixing forward, keep backups, and make app rollbacks possible without reverting the schema.",
+      "rubric_points": [
+        "Versioned migrations run as one controlled pipeline step, not by every instance",
+        "Backward compatibility because old and new code run together",
+        "Expand and contract pattern with batched backfills",
+        "Tests migrations in CI or staging with realistic data",
+        "Rollback strategy: fix forward, backups, lock timeouts"
+      ],
+      "expected_keywords": ["migrations", "backward compatible", "expand and contract", "rolling deploy", "backfill", "lock timeout", "fix forward"],
+      "tags": ["ci-cd", "databases", "migrations"],
+      "estimated_time_sec": 240,
+      "follow_up_question": "What would you do if a migration succeeded but the new application version has to be rolled back?"
+    },
+    {
+      "topic": "Git",
+      "difficulty": "easy",
+      "text": "What is the difference between git fetch and git pull?",
+      "reference_answer": "git fetch downloads new commits, branches and tags from the remote and updates your remote-tracking branches, such as origin/main, but it does not change your local branches or your working files. It is always safe and lets you inspect what changed first, for example with git log main..origin/main or git diff. git pull is git fetch followed by integrating the changes into your current branch, by default with a merge, or with a rebase if you run git pull --rebase or set pull.rebase in your config. Because pull changes your branch, it can cause merge conflicts or unexpected merge commits. Many developers fetch first, review, and then merge or rebase deliberately, or set pull.ff only so pull fails instead of creating a merge commit when the histories have diverged.",
+      "rubric_points": [
+        "fetch downloads remote changes and updates remote-tracking branches only",
+        "pull = fetch + merge (or rebase) into the current branch",
+        "fetch is safe and lets you review first",
+        "Mentions pull --rebase, pull.rebase or ff-only options"
+      ],
+      "expected_keywords": ["git fetch", "git pull", "remote-tracking branch", "origin/main", "merge", "rebase"],
+      "tags": ["git", "basics"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "What does git pull --rebase do differently, and when would you prefer it?"
+    },
+    {
+      "topic": "Git",
+      "difficulty": "medium",
+      "text": "A bug appeared somewhere in the last 200 commits. How would you find the commit that introduced it?",
+      "reference_answer": "Use git bisect, which does a binary search through history. Run git bisect start, mark the current broken commit with git bisect bad, and mark a known good commit or tag with git bisect good followed by its reference. Git checks out a commit in the middle; you test it and mark it good or bad, and Git halves the range each time, so 200 commits need only about 8 steps. When it finds the first bad commit it prints it, and git bisect reset returns you to your original branch. You can automate the process with git bisect run followed by a test script that exits with 0 for good and a non-zero code for bad (125 means skip this commit). git bisect skip handles commits that do not build. Afterwards, git show the commit and add a regression test so the bug cannot return.",
+      "rubric_points": [
+        "Uses git bisect as a binary search over commits",
+        "Describes start, good, bad and reset steps",
+        "Explains the logarithmic number of steps",
+        "Mentions git bisect run with a test script or skip"
+      ],
+      "expected_keywords": ["git bisect", "binary search", "good", "bad", "git bisect run", "regression test"],
+      "tags": ["git", "debugging"],
+      "estimated_time_sec": 120,
+      "follow_up_question": "How would you find which commit changed a specific line or removed a specific function?"
+    },
+    {
+      "topic": "Git",
+      "difficulty": "hard",
+      "text": "You accidentally committed an API key and pushed it to a shared GitHub repository. What do you do?",
+      "reference_answer": "Treat the key as compromised the moment it was pushed, because bots scan public repositories within minutes and anyone may have cloned or forked it. The first and most important step is to revoke or rotate the key with the provider and check its logs for misuse; removing it from Git alone does not make it safe. Then move the secret out of the code into environment variables or a secret manager. To clean history, rewrite it with git filter-repo or BFG Repo-Cleaner to remove the file or replace the string in every commit, then force-push all affected branches and tags and ask collaborators to re-clone, since their copies still contain it. On GitHub, cached views and pull request references may still hold it, so you may need to contact GitHub support. Finally, prevent repeats with secret scanning and push protection, pre-commit hooks such as gitleaks, and a .gitignore for env files.",
+      "rubric_points": [
+        "Immediately revokes or rotates the secret and checks for misuse",
+        "Understands that deleting in a new commit does not remove it from history",
+        "Rewrites history with git filter-repo or BFG and force-pushes; collaborators re-clone",
+        "Moves secrets to environment variables or a secret manager",
+        "Adds prevention: secret scanning, push protection, pre-commit hooks"
+      ],
+      "expected_keywords": ["rotate", "revoke", "git filter-repo", "BFG", "force push", "secret scanning", "push protection", "pre-commit"],
+      "tags": ["git", "security", "secrets"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "Why is rotating the secret more important than rewriting the Git history?"
+    },
+    {
+      "topic": "Linux",
+      "difficulty": "easy",
+      "text": "How do you find which process is using a port, for example port 8080, on a Linux server?",
+      "reference_answer": "The modern tool is ss: sudo ss -ltnp shows listening TCP sockets with their process names and PIDs, and you can filter with grep 8080 or with an ss filter on the source port. The older netstat -tulpn gives similar output but may not be installed on newer systems. lsof -i :8080 lists processes with open network connections on that port, and fuser 8080/tcp prints the PID. You usually need sudo to see processes owned by other users. Once you have the PID, ps -p PID -o pid,user,cmd shows the full command, and systemctl status can show which service started it. If you need to free the port, stop the service properly with systemctl stop, or send SIGTERM with kill before ever using kill -9.",
+      "rubric_points": [
+        "Uses ss -ltnp (or netstat -tulpn)",
+        "Mentions lsof -i :8080 or fuser",
+        "Notes sudo is needed to see other users' processes",
+        "Identifies the process from the PID and stops it gracefully"
+      ],
+      "expected_keywords": ["ss -ltnp", "netstat", "lsof -i", "PID", "sudo", "kill"],
+      "tags": ["linux", "networking", "processes"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "Your app says 'address already in use' but nothing shows as listening. What else could cause that?"
+    },
+    {
+      "topic": "Linux",
+      "difficulty": "medium",
+      "text": "What is systemd, and how would you run your application as a systemd service?",
+      "reference_answer": "systemd is the init system and service manager on most modern Linux distributions; it runs as PID 1, starts services at boot, restarts them on failure, and collects their logs in the journal. To run an app as a service, create a unit file such as /etc/systemd/system/myapp.service. In the [Unit] section give a Description and dependencies like After=network-online.target. In the [Service] section set ExecStart to the full command, User and Group so it does not run as root, WorkingDirectory, environment through Environment or EnvironmentFile, and Restart=on-failure. In the [Install] section set WantedBy=multi-user.target so it starts at boot. Then run systemctl daemon-reload, systemctl enable --now myapp, and check it with systemctl status myapp and journalctl -u myapp -f. systemd also offers hardening options such as NoNewPrivileges and ProtectSystem, and resource limits through cgroups.",
+      "rubric_points": [
+        "Explains systemd as init system and service manager (PID 1)",
+        "Writes a unit file with [Unit], [Service], [Install] sections",
+        "Sets ExecStart, non-root User, Restart policy and WantedBy",
+        "Uses daemon-reload, enable --now, status and journalctl"
+      ],
+      "expected_keywords": ["systemd", "unit file", "ExecStart", "Restart=on-failure", "systemctl enable", "daemon-reload", "journalctl"],
+      "tags": ["linux", "systemd", "services"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "How would you make the service wait for the database to be available before starting?"
+    },
+    {
+      "topic": "Linux",
+      "difficulty": "hard",
+      "text": "df -h shows the disk is 100% full, but du does not find large files. What could be going on and how do you fix it?",
+      "reference_answer": "The most common cause is a file that was deleted while a process still had it open, often a log file removed with rm while the app kept writing to it. The directory entry is gone, so du cannot see it, but the space is not freed until the last process closes the file. You can find such files with lsof +L1 or lsof | grep deleted, then free the space by restarting or reloading the process, or by truncating it through /proc/PID/fd/N. Use logrotate with copytruncate or a reload signal instead of deleting live logs. Other causes: the file system may be out of inodes rather than bytes, which df -i shows, usually from millions of small files such as sessions or caches. Files can also be hidden under a mount point, written before something was mounted on top of that directory. Finally, ext4 reserves about 5% of blocks for root by default, and container images and logs in /var/lib/docker can use a lot of space.",
+      "rubric_points": [
+        "Identifies deleted-but-open files as the main cause",
+        "Uses lsof +L1 or lsof | grep deleted to find them",
+        "Frees space by restarting/reloading the process or truncating; uses proper log rotation",
+        "Checks inode exhaustion with df -i",
+        "Mentions files hidden under mount points, reserved blocks or Docker data"
+      ],
+      "expected_keywords": ["df -h", "du", "lsof +L1", "deleted", "inodes", "df -i", "logrotate", "mount point"],
+      "tags": ["linux", "disk", "troubleshooting"],
+      "estimated_time_sec": 210,
+      "follow_up_question": "How would you set up log rotation for an application that writes directly to a log file?"
+    },
+    {
+      "topic": "Cloud (AWS)",
+      "difficulty": "easy",
+      "text": "What are AWS Regions and Availability Zones, and why do they matter for your architecture?",
+      "reference_answer": "A Region is a separate geographic area, such as us-east-1 or eu-west-1, that contains its own independent set of AWS services. Each Region has several Availability Zones (AZs), which are one or more data centers with their own power, cooling and networking, located far enough apart to avoid shared failures but connected with low-latency links. To get high availability, you spread resources across at least two AZs, for example EC2 instances in an Auto Scaling group behind a load balancer, and an RDS Multi-AZ database. A whole AZ can fail without taking down your app. Multi-Region designs protect against a full Region outage and reduce latency for users far away, but they add cost and complexity around data replication. Region choice also affects latency, prices, available services and data residency laws.",
+      "rubric_points": [
+        "Region = geographic area with independent services",
+        "Availability Zone = isolated data centers within a Region",
+        "Deploy across multiple AZs for high availability",
+        "Mentions multi-Region trade-offs or latency, cost and data residency"
+      ],
+      "expected_keywords": ["Region", "Availability Zone", "high availability", "Multi-AZ", "latency", "data residency"],
+      "tags": ["aws", "cloud", "availability"],
+      "estimated_time_sec": 90,
+      "follow_up_question": "What does an RDS Multi-AZ deployment actually do during an AZ failure?"
+    },
+    {
+      "topic": "Cloud (AWS)",
+      "difficulty": "medium",
+      "text": "How would you make a web application on EC2 scale automatically and survive instance failures?",
+      "reference_answer": "Put the instances in an Auto Scaling group that spans at least two Availability Zones, built from a launch template that defines the AMI, instance type, IAM instance profile and user data or bootstrap script. Place an Application Load Balancer in front of the group, in public subnets, with the instances in private subnets. The ALB runs health checks against an endpoint such as /healthz and stops sending traffic to unhealthy targets, and the Auto Scaling group can use ELB health checks to replace failing instances automatically. Scaling policies, such as target tracking on average CPU or on request count per target, add or remove instances as load changes, within minimum, desired and maximum capacity. For this to work the instances must be stateless: keep sessions in Redis or DynamoDB, files in S3 and data in RDS. Use instance refresh or a blue-green approach to roll out new AMIs.",
+      "rubric_points": [
+        "Auto Scaling group across multiple AZs with a launch template",
+        "Application Load Balancer with health checks",
+        "Scaling policies such as target tracking with min/desired/max",
+        "Stateless instances with state stored externally (S3, RDS, Redis)",
+        "Mentions replacing unhealthy instances or rolling out new versions"
+      ],
+      "expected_keywords": ["Auto Scaling group", "launch template", "Application Load Balancer", "health check", "target tracking", "stateless", "Availability Zones"],
+      "tags": ["aws", "ec2", "autoscaling", "load-balancing"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "How would you configure the ALB so that in-flight requests are not cut off when an instance is removed?"
+    },
+    {
+      "topic": "Cloud (AWS)",
+      "difficulty": "hard",
+      "text": "Instances in a private subnet need to download packages and access S3. How do you give them access, and what are the cost and security trade-offs?",
+      "reference_answer": "Instances in a private subnet have no route to the Internet Gateway, so for general outbound internet access you add a NAT Gateway in a public subnet and add a route from the private subnet's route table to it. The NAT Gateway allows outbound connections only, so nothing on the internet can start a connection to the instances. It is a managed, zonal service, so for high availability you put one in each AZ, but you pay an hourly charge plus a per-GB data processing fee, which gets expensive for heavy traffic. For S3 and DynamoDB, a gateway VPC endpoint is free and keeps traffic on the AWS network; you add it to the route tables and can restrict it with endpoint policies and S3 bucket policies using aws:SourceVpce. For other AWS services, such as ECR, Secrets Manager or CloudWatch, interface endpoints (PrivateLink) add private IPs in your subnets, with an hourly and per-GB cost. Many teams combine endpoints with a NAT Gateway, or remove NAT entirely in high-security setups.",
+      "rubric_points": [
+        "NAT Gateway in a public subnet with a route from the private subnet; outbound only",
+        "One NAT per AZ for availability and awareness of hourly and data processing costs",
+        "Gateway VPC endpoint for S3 is free and keeps traffic private",
+        "Interface endpoints (PrivateLink) for other services",
+        "Restricting access with endpoint or bucket policies"
+      ],
+      "expected_keywords": ["private subnet", "NAT Gateway", "route table", "VPC endpoint", "gateway endpoint", "PrivateLink", "bucket policy"],
+      "tags": ["aws", "vpc", "networking", "security"],
+      "estimated_time_sec": 240,
+      "follow_up_question": "Your NAT Gateway bill is very high. How would you find out which traffic is causing it?"
+    },
+    {
+      "topic": "Monitoring and Logging",
+      "difficulty": "easy",
+      "text": "What is the difference between monitoring and observability?",
+      "reference_answer": "Monitoring means collecting predefined metrics and checks, showing them on dashboards, and alerting when they cross known thresholds, such as CPU above 90% or error rate above 1%. It answers questions you already knew to ask and works well for known failure modes. Observability is a property of a system: how well you can understand its internal state from the data it emits, especially for new, unexpected problems. It relies on rich telemetry, usually logs, metrics and traces with useful context such as request IDs, user IDs and versions, so you can ask new questions without shipping new code. In practice monitoring is part of observability: monitoring tells you that something is wrong, and good observability helps you find out why. Tools like OpenTelemetry, Prometheus, Grafana and tracing backends support both.",
+      "rubric_points": [
+        "Monitoring tracks known metrics and alerts on thresholds",
+        "Observability is the ability to understand internal state from outputs, including unknown problems",
+        "Mentions logs, metrics and traces with context",
+        "Monitoring says something is wrong; observability helps explain why"
+      ],
+      "expected_keywords": ["monitoring", "observability", "metrics", "logs", "traces", "alerts", "OpenTelemetry"],
+      "tags": ["monitoring", "observability", "basics"],
+      "estimated_time_sec": 90,
+      "follow_up_question": "What context would you add to every log line and span to make debugging easier?"
+    },
+    {
+      "topic": "Monitoring and Logging",
+      "difficulty": "medium",
+      "text": "What are SLIs, SLOs, SLAs and error budgets?",
+      "reference_answer": "An SLI (Service Level Indicator) is a measurement of how the service behaves for users, such as the share of requests that succeed or that finish in under 300 ms. An SLO (Service Level Objective) is the internal target for that indicator over a time window, for example 99.9% of requests succeed over 30 days. An SLA (Service Level Agreement) is a contract with customers that promises a level of service and states penalties such as credits if it is missed, so it is usually looser than the SLO. The error budget is the allowed amount of failure, which is 100% minus the SLO: with 99.9% over 30 days, about 43 minutes of full downtime or the equivalent share of failed requests. When budget remains, the team can ship faster and take risks; when it is used up, the team focuses on reliability. Good alerts are based on how fast the error budget is burning.",
+      "rubric_points": [
+        "SLI is a user-focused measurement",
+        "SLO is the internal target over a time window",
+        "SLA is an external contract with penalties, looser than the SLO",
+        "Error budget = 1 - SLO, with a worked example",
+        "Error budget guides release speed and burn-rate alerting"
+      ],
+      "expected_keywords": ["SLI", "SLO", "SLA", "error budget", "99.9%", "burn rate"],
+      "tags": ["monitoring", "sre", "reliability"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "How would you choose a reasonable latency SLO for a new API that has no history yet?"
+    },
+    {
+      "topic": "Monitoring and Logging",
+      "difficulty": "hard",
+      "text": "Why should you use latency percentiles instead of averages, and how does Prometheus calculate percentiles with histograms?",
+      "reference_answer": "Averages hide the slow requests that users notice. If 98 requests take 50 ms and 2 take 5 seconds, the average looks fine but some users wait 5 seconds, and in systems with many calls per page those slow requests happen often. Percentiles describe the distribution: p50 is the median, while p95 and p99 show the tail that 5% or 1% of requests are slower than. Prometheus histograms count observations in buckets with upper bounds, exposed as _bucket series with an le label plus _sum and _count. You compute a percentile with histogram_quantile, for example histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))). The result is an estimate interpolated within a bucket, so bucket boundaries should fit your SLO thresholds. Because bucket counts can be summed, histograms can be aggregated across instances, unlike summary quantiles computed on each client, which cannot be averaged correctly. Newer Prometheus versions also support native histograms with automatic buckets.",
+      "rubric_points": [
+        "Explains that averages hide tail latency",
+        "Defines p50, p95 and p99",
+        "Describes histogram buckets with le label, _sum and _count",
+        "Uses histogram_quantile with rate and sum by le",
+        "Notes estimates depend on bucket choice and histograms aggregate across instances, unlike summaries"
+      ],
+      "expected_keywords": ["percentile", "p99", "tail latency", "histogram", "buckets", "histogram_quantile", "summary"],
+      "tags": ["monitoring", "prometheus", "latency"],
+      "estimated_time_sec": 240,
+      "follow_up_question": "Why is it wrong to average the p99 values reported by ten different servers?"
+    },
+    {
+      "topic": "Nginx",
+      "difficulty": "easy",
+      "text": "What is Nginx, and what is it commonly used for?",
+      "reference_answer": "Nginx is a high-performance, open-source web server that uses an event-driven, asynchronous design, so a few worker processes can handle many thousands of connections with little memory. Common uses are serving static files such as HTML, CSS, JavaScript and images very efficiently; acting as a reverse proxy in front of application servers like Gunicorn, Uvicorn or Node.js; load balancing across several backends; and TLS termination, handling HTTPS certificates so the apps behind it can use plain HTTP. It can also compress responses with gzip, cache responses, rate limit requests, add security headers and redirect HTTP to HTTPS. Configuration lives in nginx.conf and site files made of server and location blocks. You check a configuration with nginx -t and apply it without dropping connections with nginx -s reload or systemctl reload nginx.",
+      "rubric_points": [
+        "Event-driven web server that handles many connections efficiently",
+        "Serves static files",
+        "Reverse proxy and load balancer in front of app servers",
+        "TLS termination and extras like caching, compression or rate limiting",
+        "Mentions server/location blocks or nginx -t and reload"
+      ],
+      "expected_keywords": ["web server", "reverse proxy", "load balancer", "static files", "TLS termination", "event-driven", "nginx -t"],
+      "tags": ["nginx", "web-server", "basics"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "Why do Python apps usually run behind Nginx instead of serving traffic directly from Gunicorn or Uvicorn?"
+    },
+    {
+      "topic": "Nginx",
+      "difficulty": "medium",
+      "text": "How would you configure Nginx to serve a React single-page app and proxy /api requests to a backend?",
+      "reference_answer": "Use one server block with two locations. For the frontend, set root to the folder with the built files, such as /var/www/app/dist, and in location / use try_files $uri $uri/ /index.html. That serves real files when they exist and falls back to index.html for client-side routes like /dashboard, so refreshing the page does not return 404. For the backend, add location /api/ with proxy_pass http://127.0.0.1:8000; and set headers such as Host, X-Real-IP, X-Forwarded-For and X-Forwarded-Proto. Be careful with the trailing slash: proxy_pass http://127.0.0.1:8000/; with a URI part replaces the matched /api/ prefix, while without it the full original path is passed. Add long cache headers for hashed static assets and no-cache for index.html so new deployments are picked up. Serving both from the same origin also avoids CORS problems.",
+      "rubric_points": [
+        "Uses root and try_files ... /index.html for client-side routing",
+        "Separate location /api/ with proxy_pass to the backend",
+        "Sets forwarding headers",
+        "Explains the proxy_pass trailing slash behavior",
+        "Mentions caching strategy or avoiding CORS by using one origin"
+      ],
+      "expected_keywords": ["server block", "location", "try_files", "index.html", "proxy_pass", "proxy_set_header", "CORS"],
+      "tags": ["nginx", "spa", "reverse-proxy"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "What extra configuration would you need if the backend also served WebSocket connections under /api/ws?"
+    },
+    {
+      "topic": "Nginx",
+      "difficulty": "hard",
+      "text": "How do you set up rate limiting in Nginx, and what do the burst and nodelay options do?",
+      "reference_answer": "Nginx rate limiting uses the leaky bucket algorithm from the ngx_http_limit_req_module. First, define a shared memory zone in the http block, for example limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s; which tracks each client IP and allows 10 requests per second. Then apply it in a server or location block with limit_req zone=api burst=20 nodelay;. Without burst, any request arriving faster than the rate is rejected right away. burst=20 lets up to 20 extra requests wait in a queue instead of being rejected. By default queued requests are delayed so they leave at the set rate; nodelay serves queued requests immediately while still counting them, so short bursts are fast but the long-term rate is enforced. Rejected requests get a 503 by default, which you can change to 429 with limit_req_status 429. Behind another proxy or load balancer, configure the real_ip module so limits apply to the real client IP, not the proxy's. limit_conn limits concurrent connections instead.",
+      "rubric_points": [
+        "Defines limit_req_zone with a key such as $binary_remote_addr, size and rate",
+        "Applies limit_req in a location",
+        "Explains burst as a queue of extra requests",
+        "Explains nodelay serving burst requests immediately while enforcing the average rate",
+        "Mentions limit_req_status 429, real client IP behind proxies, or limit_conn"
+      ],
+      "expected_keywords": ["limit_req_zone", "limit_req", "$binary_remote_addr", "burst", "nodelay", "leaky bucket", "429"],
+      "tags": ["nginx", "rate-limiting", "security"],
+      "estimated_time_sec": 210,
+      "follow_up_question": "How would you give logged-in API customers a higher rate limit than anonymous users?"
+    },
+    {
+      "topic": "Production Readiness",
+      "difficulty": "easy",
+      "text": "What would you check before calling a new service production ready?",
+      "reference_answer": "A production readiness review checks that a service can be run, observed and recovered safely. Reliability: at least two instances across zones, health checks, timeouts and retries on outbound calls, and graceful shutdown. Observability: structured logs, key metrics such as request rate, errors and latency, dashboards, and alerts linked to runbooks and an on-call owner. Deployment: an automated CI/CD pipeline, versioned artifacts, and a tested rollback plan. Security: secrets in a secret manager, least-privilege access, TLS, dependency and image scanning, and input validation. Data: backups that have been restored in a test, and safe migrations. Capacity: load testing and resource limits, plus autoscaling where needed. Documentation: a README, runbooks and known dependencies. The goal is that the team can detect problems quickly and recover without heroics.",
+      "rubric_points": [
+        "Reliability: redundancy, health checks, timeouts, graceful shutdown",
+        "Observability: logs, metrics, dashboards, alerts with owners",
+        "Deployment and rollback process",
+        "Security: secrets management, least privilege, TLS",
+        "Backups tested, capacity or load testing, documentation"
+      ],
+      "expected_keywords": ["health checks", "monitoring", "alerts", "rollback", "backups", "secrets", "load testing", "runbook"],
+      "tags": ["production", "reliability", "checklist"],
+      "estimated_time_sec": 120,
+      "follow_up_question": "Which of these items would you insist on even for a small internal service, and why?"
+    },
+    {
+      "topic": "Production Readiness",
+      "difficulty": "medium",
+      "text": "What is graceful shutdown, and how do you implement it for a web service running in containers?",
+      "reference_answer": "Graceful shutdown means that when an instance is told to stop, it finishes the work it has already accepted instead of dropping it. Docker and Kubernetes first send SIGTERM, wait for a grace period (10 seconds for docker stop by default, 30 seconds for Kubernetes terminationGracePeriodSeconds), and then send SIGKILL. On SIGTERM the app should stop accepting new requests, mark itself not ready so the load balancer stops sending traffic, let in-flight requests and background jobs finish or return them to a queue, then close database connections and flush logs before exiting. Make sure the app actually receives the signal: use the exec form of CMD or ENTRYPOINT so it runs as PID 1, or use an init like tini. In Kubernetes, endpoint removal and SIGTERM happen at about the same time, so a short preStop sleep helps avoid errors from requests that still arrive. Most servers such as Gunicorn, Uvicorn and Node have built-in graceful shutdown that you can configure.",
+      "rubric_points": [
+        "Defines graceful shutdown: finish in-flight work, accept no new work",
+        "SIGTERM then SIGKILL after a grace period",
+        "Steps: fail readiness, drain requests, close connections",
+        "Ensures the process receives signals (exec form, PID 1, init)",
+        "Mentions preStop hook or endpoint removal race in Kubernetes"
+      ],
+      "expected_keywords": ["graceful shutdown", "SIGTERM", "SIGKILL", "terminationGracePeriodSeconds", "in-flight requests", "preStop", "PID 1"],
+      "tags": ["production", "kubernetes", "reliability"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "How would you handle a long-running background job that takes 10 minutes when the Pod receives SIGTERM?"
+    },
+    {
+      "topic": "Production Readiness",
+      "difficulty": "hard",
+      "text": "Walk me through how you would handle a production incident, from the first alert to the postmortem.",
+      "reference_answer": "When the alert fires, the on-call engineer acknowledges it, checks the impact on users using dashboards and SLOs, and declares an incident with a severity level if it is serious. For larger incidents, assign roles: an incident commander who coordinates, people who investigate, and someone who communicates with stakeholders and updates the status page. The first goal is to mitigate, not to find the root cause: roll back a recent deploy, turn off a feature flag, scale up, fail over, or shed load. Keep a timeline of actions and findings in a shared channel. Once the service is stable, confirm recovery with metrics and close the incident. Within a few days, write a blameless postmortem covering the impact, timeline, root cause and contributing factors, what went well, and what was hard. It should focus on system and process gaps rather than blaming people, and produce concrete action items with owners and deadlines, such as better alerts, tests or safer deploys, which are then tracked to completion.",
+      "rubric_points": [
+        "Acknowledge, assess user impact and declare severity",
+        "Clear roles: incident commander, communication, investigation",
+        "Mitigate first (rollback, feature flag, failover) before root cause",
+        "Keep a timeline and communicate status",
+        "Blameless postmortem with root cause and tracked action items"
+      ],
+      "expected_keywords": ["on-call", "severity", "incident commander", "mitigation", "rollback", "status page", "blameless postmortem", "action items"],
+      "tags": ["production", "incident-response", "sre"],
+      "estimated_time_sec": 240,
+      "follow_up_question": "What makes a postmortem action item useful, and how do you make sure it actually gets done?"
+    }
+  ]
+}

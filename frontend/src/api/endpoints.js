@@ -46,3 +46,13 @@ export function mockAnswer(sessionId, questionId, { answerText, audioBlob, durat
   if (durationSec) form.append("duration_sec", String(Math.max(1, Math.round(durationSec))));
   return api.post(`/mock/${sessionId}/answer`, form).then((r) => r.data);
 }
+
+// Resume
+export const getResume = () => api.get("/resume").then((r) => r.data);
+export const deleteResume = () => api.delete("/resume");
+export function uploadResume(file) {
+  const form = new FormData();
+  form.append("file", file);
+  return api.post("/resume", form, { timeout: 120_000 }).then((r) => r.data);
+}
+export const resumeQuestion = (body) => api.post("/resume/question", body).then((r) => r.data);

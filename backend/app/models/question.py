@@ -27,6 +27,8 @@ class Category(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default=sql_text("0"))
+    # Internal categories (mixed-stack and resume mocks) are not shown in the category list.
+    is_listed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=sql_text("true"))
 
 
 class Question(CreatedAtMixin, Base):
@@ -58,6 +60,11 @@ class Question(CreatedAtMixin, Base):
     difficulty: Mapped[str] = mapped_column(String(10), nullable=False)
     topic: Mapped[str] = mapped_column(String(100), nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
+    # Set for personal questions (generated from a user's resume): only that user may see them,
+    # and they never enter the shared pool.
+    owner_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
     reference_answer: Mapped[str] = mapped_column(Text, nullable=False)
     rubric_points: Mapped[list[Any]] = mapped_column(
         JSONB, nullable=False, server_default=sql_text("'[]'::jsonb")
@@ -80,6 +87,10 @@ class Question(CreatedAtMixin, Base):
     # Lets admins hide bad questions (e.g. reported by users) without deleting attempts.
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=sql_text("true"))
     source: Mapped[str | None] = mapped_column(String(500))
+
+    def visible_to(self, user_id: int) -> bool:
+        """Shared questions are visible to everyone; personal ones only to their owner."""
+        return self.owner_user_id is None or self.owner_user_id == user_id
 
 
 class Document(CreatedAtMixin, Base):

@@ -1,0 +1,10 @@
+{
+  "name": "AI Mock Interview",
+  "short_name": "Interview",
+  "description": "Practise tech interviews with AI feedback.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#07090f",
+  "theme_color": "#07090f",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

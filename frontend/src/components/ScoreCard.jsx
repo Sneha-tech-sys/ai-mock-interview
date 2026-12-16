@@ -120,7 +120,39 @@ export default function ScoreCard({ result }) {
         </Section>
       )}
 
-      {result.incorrect_statements?.length > 0 && (
+      {result.improved_answer && (
+        <Section title="Your answer, fixed (simple English)">
+          <div className="rounded-lg border border-emerald-600/30 bg-emerald-50 p-4">
+            <p className="text-sm leading-relaxed whitespace-pre-line text-slate-800">{result.improved_answer}</p>
+          </div>
+          <p className="text-xs text-slate-500">Read it out loud a couple of times: this is how a strong version of your answer sounds.</p>
+        </Section>
+      )}
+
+      {result.corrections?.length > 0 && (
+        <Section title="What was wrong, and the right answer">
+          <ul className="space-y-3">
+            {result.corrections.map((c, i) => (
+              <li key={i} className="space-y-1.5 rounded-lg border border-slate-200 p-3 text-sm">
+                <p className="flex gap-2 text-slate-700">
+                  <span className="shrink-0 rounded bg-rose-50 px-1.5 text-xs font-semibold text-rose-700">✕ You said</span>
+                  <span>{c.said}</span>
+                </p>
+                <p className="flex gap-2 text-slate-900">
+                  <span className="shrink-0 rounded bg-emerald-50 px-1.5 text-xs font-semibold text-emerald-700">✓ Correct</span>
+                  <span>{c.correct}</span>
+                </p>
+                <p className="pl-1 text-xs text-slate-600">
+                  <span className="font-semibold">Why: </span>
+                  {c.why}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {!result.corrections?.length && result.incorrect_statements?.length > 0 && (
         <Section title="Things that weren't quite right">
           <div className="rounded-lg border border-rose-200 bg-rose-50 p-3">
             <BulletList items={result.incorrect_statements} />

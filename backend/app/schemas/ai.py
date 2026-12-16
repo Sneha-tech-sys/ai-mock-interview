@@ -29,6 +29,12 @@ class RubricCheck(BaseModel):
     status: Literal["covered", "partial", "missing"]
 
 
+class Correction(BaseModel):
+    said: str = Field(description="What the candidate said that was wrong, briefly quoted or paraphrased")
+    correct: str = Field(description="The correct statement")
+    why: str = Field(description="One or two simple sentences explaining why")
+
+
 class AnswerEvaluation(BaseModel):
     rubric_coverage: list[RubricCheck] = Field(default_factory=list)
     incorrect_statements: list[str] = Field(default_factory=list)
@@ -36,6 +42,11 @@ class AnswerEvaluation(BaseModel):
     correct_answer: str
     simple_explanation: str = Field(description="Beginner English, max 120 words")
     missing_points: list[str] = Field(default_factory=list)
+    improved_answer: str = Field(
+        default="",
+        description="The candidate's own answer, fixed: corrected and completed, in simple English",
+    )
+    corrections: list[Correction] = Field(default_factory=list)
     improvement_tips: list[str] = Field(default_factory=list)
     communication_score: int = Field(ge=0, le=10)
     confidence_level: Literal["low", "medium", "high"]

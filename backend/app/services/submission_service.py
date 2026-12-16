@@ -78,6 +78,8 @@ def build_result(attempt: Attempt, question: Question, remaining: int | None = N
         simple_explanation=fb.get("simple_explanation", ""),
         missing_points=fb.get("missing_points", []),
         improvement_tips=fb.get("improvement_tips", []),
+        improved_answer=fb.get("improved_answer", ""),
+        corrections=fb.get("corrections", []),
         reference_answer=question.reference_answer,
         follow_up_question=question.follow_up_question,
         speech_stats=fb.get("speech_stats"),
@@ -105,7 +107,7 @@ async def submit_answer(
         raise HTTPException(422, "Send exactly one of answer_text or audio.")
 
     question = await db.get(Question, question_id)
-    if question is None or not question.is_active:
+    if question is None or not question.is_active or not question.visible_to(user.id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Question not found")
     if mock_session_id and not await attempt_service.valid_mock_session(
         db, mock_session_id, user.id, question_id

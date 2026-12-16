@@ -8,6 +8,25 @@ web search) and AI scoring of text or spoken answers.
 **Stack:** FastAPI · PostgreSQL 16 + pgvector · Redis · SQLAlchemy 2 (async) · Alembic ·
 OpenAI · React (Vite) + Tailwind
 
+**Features**
+- **Rated answers with a fixed version:** every answer gets a score out of 10, the rubric
+  points covered or missed, *"Your answer, fixed (simple English)"* (your own answer
+  rewritten correctly), and *"What was wrong, and the right answer"* with a short reason for
+  each mistake.
+- **Pick your stack:** choose technologies (React, Redux, Zustand, Next.js, HTML, CSS,
+  Tailwind, Node.js, Express, FastAPI, Django, PostgreSQL, SQLite, MongoDB, Redis, Docker,
+  Kubernetes, CI/CD, AWS, Nginx...) and get a mock interview that rotates through them.
+- **Interview from your resume:** upload a PDF, DOCX or TXT resume; you get asked about your
+  own projects, stack and experience. Contact details are removed before anything is stored.
+- **Categories:** Programming Languages, CS Fundamentals, System Design, Frontend, Backend,
+  Databases, DevOps & Production, HR.
+- **Notes:** revision notes plus 120 of the most asked Frontend / Backend / Databases /
+  DevOps questions with explained answers.
+- **Questions from the web:** new questions can be generated with live web search (Tavily)
+  or collected in bulk (see below).
+- **Works like an app on phones and tablets:** bottom tab bar, installable (web app
+  manifest), safe-area aware.
+
 ## Setup
 
 Requirements: Python 3.11+, Docker Desktop, Node 22+.
@@ -27,9 +46,20 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 alembic upgrade head
-python -m scripts.seed_rag          # 46 starter questions + notes + embeddings
+python -m scripts.seed_rag          # 142 starter questions + notes + embeddings
 uvicorn app.main:app --reload
 ```
+
+### Trying it without an OpenAI key
+
+Set `AI_PROVIDER=fake` in `.env` to run fully offline. Questions come from the question
+banks and generated templates, answers are graded by counting the rubric points they
+mention, and resumes are read by matching technology names. It's good for trying the app
+and for development; real grading (and spotting wrong statements) needs `OPENAI_API_KEY`.
+The app refuses to start with the fake provider when `ENV=production`.
+
+If your Postgres sits behind a transaction pooler (PgBouncer, Supabase, or the PGlite
+socket server), set `DB_POOLER_MODE=true` so asyncpg doesn't reuse prepared statements.
 
 ### Collecting more questions from the web
 
@@ -202,6 +232,19 @@ topics <= 5; the 5 most common missing points; a suggested next difficulty.
 Questions are added to a session one at a time (with a per-session Redis lock), so starting a
 mock doesn't wait for several generations up front.
 
+## Stack and resume endpoints
+
+| Endpoint | What it does |
+|---|---|
+| `POST /mock/start` with `mode: "stack"` | `{mode, stack: [{category, topic}], difficulty, num_questions}`. The interview rotates through the chosen topics. |
+| `POST /mock/start` with `mode: "resume"` | Questions about the uploaded resume (needs one). |
+| `GET /resume`, `POST /resume`, `DELETE /resume` | The user's resume profile; upload (PDF max 10 pages, DOCX, TXT; `MAX_RESUME_MB`); delete. Uploads count against `FREE_TIER_DAILY_RESUME_UPLOADS`. |
+| `POST /resume/question` | One question about the resume. `{difficulty, focus?}` |
+
+Resume questions are stored as personal questions (`questions.owner_user_id`): only their
+owner can see or answer them, and they never appear in other users' question lists or
+in RAG lookups.
+
 ## Notes and admin endpoints
 
 | Endpoint | What it does |
@@ -249,6 +292,21 @@ average as a dashed line) instead of a radar chart. Radar charts are hard to rea
 on different axes, and the shape changes with the order of the topics. Every chart has a
 "Show as table" view.
 
+## Security
+
+- Login is rate limited per account (10 tries / 15 min) and per IP (50 / 15 min); signup
+  10 / hour per IP. Responses are `429` with `Retry-After`.
+- API responses send `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a
+  `default-src 'none'` CSP, `Cache-Control: no-store`, and HSTS when cookies are secure.
+- nginx serves the frontend with a strict CSP (no inline scripts), COOP and the same headers.
+- The app refuses to start with `ENV=production` and unsafe settings: insecure cookies, the
+  placeholder `JWT_SECRET`, `*` or localhost CORS origins, or `AI_PROVIDER=fake`. The OpenAPI
+  docs are hidden in production.
+- Answers and resumes are fenced in prompts and treated as data (prompt-injection safe).
+- Uploads are size-checked; DOCX files are checked against zip bombs; PDFs by magic bytes.
+- The IP limits trust the reverse proxy's address, so don't expose the backend directly.
+- `pip-audit` and `npm audit` reported no known vulnerabilities at the time of writing.
+
 ## Auth design
 
 - **Access token** (15 min): returned in the JSON body. The frontend keeps it in memory
@@ -258,6 +316,8 @@ on different axes, and the shape changes with the order of the topics. Every cha
   token comes back (a sign it was stolen), all of that user's sessions are revoked.
 - The frontend must send requests with `withCredentials: true` (Axios) so the cookie is
   included.
+- `POST /auth/refresh` tries every `refresh_token` cookie the browser sends, so a stale
+  cookie (from an older cookie path or a rotated `JWT_SECRET`) can't shadow the valid one.
 
 ## Design decisions
 

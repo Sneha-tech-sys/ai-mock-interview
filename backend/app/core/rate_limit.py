@@ -42,3 +42,22 @@ async def refund_daily_quota(redis: Redis, user_id: int, bucket: str) -> None:
     key = _key(bucket, user_id)
     if int(await redis.get(key) or 0) > 0:
         await redis.decr(key)
+
+
+async def hit_window_limit(redis: Redis, key: str, limit: int, window_sec: int, message: str) -> None:
+    """Fixed-window counter for anonymous endpoints (login, signup). Raises 429 when over."""
+    full_key = f"rl:{key}"
+    count = await redis.incr(full_key)
+    if count == 1:
+        await redis.expire(full_key, window_sec)
+    if count > limit:
+        ttl = await redis.ttl(full_key)
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            message,
+            headers={"Retry-After": str(max(1, ttl if ttl and ttl > 0 else window_sec))},
+        )
+
+
+async def clear_window_limit(redis: Redis, key: str) -> None:
+    await redis.delete(f"rl:{key}")

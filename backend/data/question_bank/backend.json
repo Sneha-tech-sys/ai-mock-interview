@@ -1,0 +1,412 @@
+{
+  "category": "backend",
+  "questions": [
+    {
+      "topic": "Node.js",
+      "difficulty": "easy",
+      "text": "What is the difference between dependencies and devDependencies in package.json, and why should you commit the lockfile?",
+      "reference_answer": "dependencies are packages your application needs at runtime, such as express or a database driver. devDependencies are only needed during development and building, such as TypeScript, test runners, linters, and bundlers. When you install with npm ci --omit=dev or set NODE_ENV=production, devDependencies are skipped, which keeps production images smaller and safer. Version ranges in package.json, like ^4.18.0, allow newer minor and patch versions. The lockfile (package-lock.json, pnpm-lock.yaml, or yarn.lock) records the exact versions of every package in the dependency tree, including nested ones. Committing it means every developer and every CI or production build installs exactly the same versions, which prevents 'works on my machine' bugs and surprise breakages. In CI you should use npm ci, which installs strictly from the lockfile and fails if it does not match package.json.",
+      "rubric_points": [
+        "dependencies are needed at runtime; devDependencies only for development and build",
+        "Production installs can omit devDependencies",
+        "Semver ranges allow version drift",
+        "Lockfile pins exact versions of the full tree for reproducible installs",
+        "Mentions npm ci in CI"
+      ],
+      "expected_keywords": ["dependencies", "devDependencies", "package-lock.json", "lockfile", "semver", "npm ci", "reproducible"],
+      "tags": ["nodejs", "npm", "tooling"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "What does the caret (^) mean in a version range, and how is it different from the tilde (~)?"
+    },
+    {
+      "topic": "Node.js",
+      "difficulty": "medium",
+      "text": "What is the difference between process.nextTick, setImmediate, and setTimeout(fn, 0) in Node.js?",
+      "reference_answer": "process.nextTick schedules a callback to run right after the current operation finishes, before the event loop continues and before promise callbacks. It runs in the nextTick queue, which Node empties completely before moving on, so recursive nextTick calls can starve I/O. Promise callbacks (.then, await continuations) run in the microtask queue right after the nextTick queue. setTimeout(fn, 0) schedules a callback in the timers phase of the next loop iteration; the delay is really at least 1 ms. setImmediate schedules a callback in the check phase, which runs right after the poll phase where I/O callbacks are handled. Inside an I/O callback, setImmediate always runs before setTimeout(fn, 0). In the main module their order is not guaranteed because it depends on how fast the loop starts. In practice, prefer setImmediate or queueMicrotask over nextTick unless you specifically need to run before anything else.",
+      "rubric_points": [
+        "nextTick runs before the loop continues and before promise microtasks",
+        "Warns that recursive nextTick can starve I/O",
+        "setTimeout 0 runs in the timers phase; setImmediate in the check phase",
+        "Inside an I/O callback setImmediate runs first; in main module the order is not guaranteed",
+        "Mentions promises/microtasks ordering"
+      ],
+      "expected_keywords": ["process.nextTick", "setImmediate", "setTimeout", "event loop", "microtask", "timers phase", "check phase", "starvation"],
+      "tags": ["nodejs", "event-loop", "async"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "Why might a library use process.nextTick to emit an event from inside a constructor?"
+    },
+    {
+      "topic": "Node.js",
+      "difficulty": "hard",
+      "text": "A Node.js API's memory usage keeps growing until the process crashes. How would you find and fix the memory leak?",
+      "reference_answer": "First confirm it is a leak: watch process.memoryUsage() or container metrics for heapUsed that keeps rising after garbage collection, rather than a normal sawtooth pattern. Reproduce it with a load test. Then take heap snapshots: start Node with --inspect and use Chrome DevTools Memory tab, or write snapshots with v8.writeHeapSnapshot() or --heapsnapshot-near-heap-limit. Take one snapshot, run traffic, take another, and compare them to see which object types keep growing and use the retainers view to see what still references them. Common causes are unbounded in-memory caches or maps keyed by request or user, event listeners added on every request and never removed (watch for MaxListenersExceededWarning), timers or intervals not cleared, closures holding large objects, and global arrays used for logging. Fixes include using a bounded LRU cache with a size limit or TTL, removing listeners, clearing timers, using WeakMap for metadata, and moving shared caches to Redis. Setting --max-old-space-size only delays the crash; it does not fix the leak.",
+      "rubric_points": [
+        "Confirms leak with memory metrics trend after GC",
+        "Uses heap snapshots with --inspect or v8.writeHeapSnapshot and compares them",
+        "Uses retainers to find what holds references",
+        "Names common causes: unbounded caches, listeners, timers, closures, globals",
+        "Proposes fixes like bounded LRU, cleanup, WeakMap; notes raising heap size is not a fix"
+      ],
+      "expected_keywords": ["heap snapshot", "--inspect", "garbage collection", "retainers", "event listeners", "LRU cache", "WeakMap", "heapUsed"],
+      "tags": ["nodejs", "memory", "debugging", "performance"],
+      "estimated_time_sec": 240,
+      "follow_up_question": "How would you monitor memory in production to catch this before users are affected?"
+    },
+    {
+      "topic": "Express",
+      "difficulty": "easy",
+      "text": "In Express, what is the difference between req.params, req.query, and req.body?",
+      "reference_answer": "req.params holds values from named route segments; for the route /users/:id and the URL /users/42, req.params.id is '42'. req.query holds the parsed query string; for /users?page=2&sort=name, req.query.page is '2'. req.body holds data sent in the request body, usually with POST, PUT, or PATCH, but it is only filled if you register a body-parsing middleware such as express.json() for JSON or express.urlencoded() for form data. Without it, req.body is undefined. Values from params and query are strings (or arrays/objects for query), so you must convert and validate them, for example turning '42' into a number. In general, params identify a resource, query is for filtering, sorting, and pagination, and the body carries the data to create or update. All three come from the client and must be validated before use.",
+      "rubric_points": [
+        "req.params from route segments like /users/:id",
+        "req.query from the query string",
+        "req.body requires express.json() or express.urlencoded()",
+        "Values are strings and must be converted and validated",
+        "Typical use of each"
+      ],
+      "expected_keywords": ["req.params", "req.query", "req.body", "express.json", "route parameter", "query string", "validation"],
+      "tags": ["express", "nodejs", "http"],
+      "estimated_time_sec": 60,
+      "follow_up_question": "How would you validate and type req.body using a schema library like Zod?"
+    },
+    {
+      "topic": "Express",
+      "difficulty": "medium",
+      "text": "How would you write authentication and role-based authorization middleware in Express?",
+      "reference_answer": "Authentication middleware reads the credential from the request, such as a session cookie or an Authorization: Bearer token. It verifies it, for example checking the JWT signature, algorithm, and expiry with a library like jose or jsonwebtoken, or looking up the session in a store. If it is missing or invalid, it responds with 401. If valid, it attaches the user to the request, for example req.user = { id, role }, and calls next(). Authorization is a separate middleware factory, such as requireRole('admin'), that checks req.user.role and returns 403 if the user is authenticated but not allowed. You apply them per router or per route, like router.delete('/:id', requireAuth, requireRole('admin'), deleteUser). Resource-level checks, such as whether a user owns an order, usually happen in the handler or service because they need data. Errors should be generic so they do not reveal whether an account exists.",
+      "rubric_points": [
+        "Extracts and verifies the token or session; returns 401 when invalid",
+        "Attaches user to req and calls next()",
+        "Separate role check middleware returning 403",
+        "Applies middleware per router or route in correct order",
+        "Mentions resource ownership checks in handlers or services"
+      ],
+      "expected_keywords": ["middleware", "next()", "Authorization header", "JWT", "req.user", "401", "403", "role-based access control"],
+      "tags": ["express", "authentication", "authorization", "middleware"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "How would you add the user property to the Express Request type in TypeScript?"
+    },
+    {
+      "topic": "Express",
+      "difficulty": "hard",
+      "text": "How do you implement graceful shutdown for an Express server running in containers or Kubernetes?",
+      "reference_answer": "When a container is stopped, the orchestrator sends SIGTERM and, after a grace period (30 seconds by default in Kubernetes), SIGKILL. Graceful shutdown means finishing in-flight requests and releasing resources before exiting. Listen for SIGTERM (and SIGINT locally) with process.on. First mark the app as not ready so the readiness probe fails and the load balancer stops sending new traffic. Then call server.close(), which stops accepting new connections and calls back when existing ones end. Keep-alive connections can keep the server open, so in modern Node you can call server.closeIdleConnections(), and set a timeout after which you force exit or call server.closeAllConnections(). After the server closes, close database pools, message queue consumers, and Redis clients, flush logs, then exit with process.exit(0). Make sure Node receives the signal: run node directly as PID 1 or use an init like tini, not a shell wrapper such as npm start, which may not forward signals.",
+      "rubric_points": [
+        "Explains SIGTERM then SIGKILL after a grace period",
+        "Stops new traffic via readiness and server.close()",
+        "Handles keep-alive connections and a forced timeout",
+        "Closes DB pools and other resources before exiting",
+        "Mentions signal forwarding issues with npm start or PID 1"
+      ],
+      "expected_keywords": ["SIGTERM", "server.close", "graceful shutdown", "readiness probe", "keep-alive", "connection pool", "grace period", "process.exit"],
+      "tags": ["express", "nodejs", "devops", "kubernetes"],
+      "estimated_time_sec": 210,
+      "follow_up_question": "How should long-running background jobs be handled during shutdown?"
+    },
+    {
+      "topic": "FastAPI",
+      "difficulty": "easy",
+      "text": "How does FastAPI decide whether a function parameter is a path parameter, a query parameter, or the request body?",
+      "reference_answer": "FastAPI looks at the function signature and the route path. If the parameter name appears in the path, like item_id in @app.get('/items/{item_id}'), it is a path parameter and is always required. If it is a simple type such as int, str, bool, or float and is not in the path, it is a query parameter; it is optional if it has a default value like None and required otherwise. If its type is a Pydantic model, FastAPI reads it from the JSON request body. You can be explicit with Path(), Query(), Body(), Header(), and Cookie(), usually inside Annotated, to add validation such as Query(max_length=50) or Path(gt=0). FastAPI converts values to the declared types and returns a 422 error with details if conversion or validation fails. All of this is shown automatically in the OpenAPI docs.",
+      "rubric_points": [
+        "Names in the path template become path parameters",
+        "Simple typed params not in the path become query params; default makes them optional",
+        "Pydantic model params come from the JSON body",
+        "Explicit Path, Query, Body with Annotated for validation",
+        "Automatic conversion and 422 on validation errors"
+      ],
+      "expected_keywords": ["path parameter", "query parameter", "request body", "Pydantic", "Query", "Path", "Annotated", "422"],
+      "tags": ["fastapi", "python", "basics"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "How would you accept a list of values in a query parameter, like ?tag=a&tag=b?"
+    },
+    {
+      "topic": "FastAPI",
+      "difficulty": "medium",
+      "text": "How do you return proper errors from FastAPI endpoints and customize error responses?",
+      "reference_answer": "For expected errors you raise HTTPException with a status code and detail, for example raise HTTPException(status_code=404, detail='Item not found'); FastAPI turns it into a JSON response like {'detail': 'Item not found'}. You can also pass headers, such as WWW-Authenticate for 401. Validation errors from Pydantic automatically return 422 with a list of field errors. To keep business logic independent of HTTP, you can define your own exception classes, like InsufficientFunds, raise them in services, and register handlers with @app.exception_handler(InsufficientFunds) that return a JSONResponse with the right status. You can also override the handler for RequestValidationError to change the validation error format. Unexpected exceptions should be logged and return a generic 500 without internal details. Document error responses in the route's responses parameter so they appear in OpenAPI.",
+      "rubric_points": [
+        "Raise HTTPException with status_code and detail",
+        "Validation errors return 422 automatically",
+        "Custom exception classes with @app.exception_handler",
+        "Can override RequestValidationError handler",
+        "Hide internal details for 500 errors; document responses"
+      ],
+      "expected_keywords": ["HTTPException", "status_code", "detail", "exception_handler", "RequestValidationError", "422", "JSONResponse"],
+      "tags": ["fastapi", "error-handling", "api-design"],
+      "estimated_time_sec": 120,
+      "follow_up_question": "Why should a service layer raise domain exceptions instead of HTTPException directly?"
+    },
+    {
+      "topic": "FastAPI",
+      "difficulty": "hard",
+      "text": "How do you manage shared resources like a database engine or HTTP client in FastAPI, and how do you test endpoints that use them?",
+      "reference_answer": "Resources that should be created once per process, such as a SQLAlchemy async engine, a Redis client, an httpx.AsyncClient, or a loaded ML model, belong in the lifespan handler. You write an async context manager decorated with @asynccontextmanager that creates resources before yield and closes them after, and pass it as FastAPI(lifespan=lifespan). The older @app.on_event('startup') and 'shutdown' hooks are deprecated. You can store resources on app.state or yield a dict that becomes request.state. Per-request resources, like a database session, come from a dependency with yield that opens a session from the shared engine and closes it after the response, often committing or rolling back. For tests, use TestClient (or httpx.AsyncClient with ASGITransport for async tests) and replace dependencies with app.dependency_overrides[get_db] = override_get_db to use a test database or transaction that rolls back. Using TestClient as a context manager runs the lifespan events.",
+      "rubric_points": [
+        "Uses lifespan async context manager for process-wide resources",
+        "Notes on_event startup and shutdown are deprecated",
+        "Stores resources on app.state or lifespan state",
+        "Per-request session via dependency with yield",
+        "Tests with TestClient or httpx and dependency_overrides; lifespan runs in context manager"
+      ],
+      "expected_keywords": ["lifespan", "asynccontextmanager", "app.state", "Depends", "yield", "dependency_overrides", "TestClient", "AsyncClient"],
+      "tags": ["fastapi", "database", "testing", "architecture"],
+      "estimated_time_sec": 240,
+      "follow_up_question": "How would you make each test run inside a transaction that is rolled back afterward?"
+    },
+    {
+      "topic": "Django",
+      "difficulty": "easy",
+      "text": "What is the difference between a Django project and a Django app?",
+      "reference_answer": "A Django project is the whole website or service: it holds global configuration such as settings.py, the root urls.py, and the WSGI and ASGI entry points, and it is created with django-admin startproject. An app is a Python package that does one focused job, such as blog, accounts, or payments, created with python manage.py startapp. An app usually has its own models, views, urls, templates, admin registration, and migrations. A project contains many apps, and an app can be reused across projects, which is how third-party packages like Django REST Framework work. Apps must be listed in INSTALLED_APPS for Django to find their models, migrations, and templates. Keeping apps small and focused makes the code easier to understand and test.",
+      "rubric_points": [
+        "Project is the whole site with global settings and root URLs",
+        "App is a focused, reusable component",
+        "Apps have their own models, views, migrations",
+        "Apps must be added to INSTALLED_APPS",
+        "Mentions startproject vs startapp"
+      ],
+      "expected_keywords": ["project", "app", "settings.py", "INSTALLED_APPS", "startapp", "startproject", "reusable"],
+      "tags": ["django", "python", "basics"],
+      "estimated_time_sec": 60,
+      "follow_up_question": "How would you decide whether a new feature belongs in an existing app or a new one?"
+    },
+    {
+      "topic": "Django",
+      "difficulty": "medium",
+      "text": "How does Django protect against common web attacks like SQL injection, XSS, CSRF, and clickjacking?",
+      "reference_answer": "The Django ORM builds parameterized queries, so user input is sent separately from the SQL and cannot change the query; risk returns if you use raw(), extra(), or cursor.execute with string formatting instead of parameters. Templates auto-escape variables, turning characters like < and > into HTML entities, which prevents most XSS; marking content with the safe filter or mark_safe disables this, so only use it on trusted content. CSRF protection comes from CsrfViewMiddleware: forms include a {% csrf_token %} and unsafe requests without a valid token are rejected; csrf_exempt should be rare. XFrameOptionsMiddleware sets X-Frame-Options to DENY by default to stop clickjacking. Django also has password hashing with PBKDF2 by default and Argon2 support, secure cookie settings like SESSION_COOKIE_SECURE, SecurityMiddleware for HSTS and HTTPS redirects, and ALLOWED_HOSTS to block host header attacks. Running python manage.py check --deploy finds missing settings.",
+      "rubric_points": [
+        "ORM uses parameterized queries; raw SQL with formatting is risky",
+        "Template auto-escaping prevents XSS; safe and mark_safe disable it",
+        "CSRF middleware and csrf_token",
+        "X-Frame-Options against clickjacking",
+        "Mentions other settings like HSTS, secure cookies, ALLOWED_HOSTS, or check --deploy"
+      ],
+      "expected_keywords": ["SQL injection", "parameterized queries", "auto-escaping", "XSS", "CSRF", "csrf_token", "X-Frame-Options", "check --deploy"],
+      "tags": ["django", "security", "web-security"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "How does CSRF protection work for a Django REST API used by a single-page app with session authentication?"
+    },
+    {
+      "topic": "Django",
+      "difficulty": "hard",
+      "text": "Two users try to buy the last item in stock at the same time. How do you prevent race conditions using the Django ORM?",
+      "reference_answer": "A naive approach reads the stock, checks it in Python, and saves the new value, so two requests can both read 1 and both succeed, overselling the item. One fix is an atomic conditional update done in the database: Product.objects.filter(pk=pk, stock__gte=1).update(stock=F('stock') - 1) returns the number of rows changed, and if it is 0 the item is sold out. The F expression makes the database compute the new value, so no lost updates. Another fix is pessimistic locking: inside transaction.atomic(), use select_for_update() to lock the row until the transaction ends, then check and update safely; other transactions wait. Keep locked transactions short and lock rows in a consistent order to avoid deadlocks. Database constraints, like a CheckConstraint that stock is at least 0, add a final safety net. Optimistic locking with a version field is another option when conflicts are rare.",
+      "rubric_points": [
+        "Explains the read-check-write race and lost update",
+        "Uses conditional update with F expressions and checks rows affected",
+        "Uses select_for_update inside transaction.atomic",
+        "Mentions deadlock risk and keeping transactions short",
+        "Mentions database constraints or optimistic locking"
+      ],
+      "expected_keywords": ["race condition", "F expression", "select_for_update", "transaction.atomic", "row lock", "CheckConstraint", "optimistic locking", "deadlock"],
+      "tags": ["django", "orm", "concurrency", "database"],
+      "estimated_time_sec": 210,
+      "follow_up_question": "Why does select_for_update raise an error if used outside a transaction?"
+    },
+    {
+      "topic": "Next.js API Routes",
+      "difficulty": "easy",
+      "text": "In a Next.js App Router Route Handler, how do you read the dynamic route params, query string, and JSON body?",
+      "reference_answer": "Route Handlers live in route.ts files and export functions like GET or POST that receive a Request (or NextRequest) and a context object. For a dynamic route such as app/api/posts/[id]/route.ts, the second argument contains params, and since Next.js 15 params is a Promise, so you write const { id } = await params. Query string values come from the URL: with NextRequest you can use request.nextUrl.searchParams.get('page'), or with a plain Request, new URL(request.url).searchParams. The JSON body is read with await request.json(); you can also use request.formData() for forms or request.text() for the raw body. Values are strings or unknown data, so validate them, for example with Zod, and return Response.json or NextResponse.json with a suitable status code such as 400 for invalid input.",
+      "rubric_points": [
+        "Exports HTTP method functions in route.ts",
+        "Gets params from the second argument and awaits it in Next.js 15+",
+        "Reads query from searchParams via nextUrl or new URL",
+        "Reads body with request.json() or formData()",
+        "Validates input and returns proper status codes"
+      ],
+      "expected_keywords": ["route.ts", "params", "searchParams", "request.json", "NextRequest", "NextResponse", "await"],
+      "tags": ["nextjs", "route-handlers", "api"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "How would you return a custom header and a 201 status code from a Route Handler?"
+    },
+    {
+      "topic": "Next.js API Routes",
+      "difficulty": "medium",
+      "text": "How would you secure a Next.js Route Handler that updates user data?",
+      "reference_answer": "Treat every Route Handler as a public endpoint. First authenticate inside the handler itself: read the session cookie or token using your auth library and return 401 if there is no valid user. Do not rely only on middleware or proxy redirects, because those can be misconfigured or bypassed. Then authorize: check that the user is allowed to change this specific resource, for example that the profile id matches the session user id or the user has an admin role, and return 403 otherwise. Validate the body with a schema library like Zod and only accept allowed fields, so a user cannot set role: 'admin' through mass assignment. Use parameterized ORM queries, apply rate limiting for sensitive routes, and do not return internal error details. If the handler is called from browsers with cookies, set SameSite cookies and check the Origin header to reduce CSRF risk. Keep secrets in server-only environment variables, never in NEXT_PUBLIC_ ones.",
+      "rubric_points": [
+        "Authenticates inside the handler, not only in middleware or proxy",
+        "Authorizes access to the specific resource (ownership or role) with 403",
+        "Validates and whitelists input fields to avoid mass assignment",
+        "Mentions CSRF considerations with cookies and rate limiting",
+        "Keeps secrets server-only, no NEXT_PUBLIC_ for secrets"
+      ],
+      "expected_keywords": ["authentication", "authorization", "401", "403", "Zod", "mass assignment", "CSRF", "rate limiting"],
+      "tags": ["nextjs", "security", "route-handlers"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "How would you share the same authorization logic between Route Handlers and Server Actions?"
+    },
+    {
+      "topic": "Next.js API Routes",
+      "difficulty": "hard",
+      "text": "How would you implement a reliable payment provider webhook endpoint as a Next.js Route Handler?",
+      "reference_answer": "Create app/api/webhooks/provider/route.ts with a POST handler running on the Node.js runtime. Webhooks must be verified because anyone can call the URL. Most providers sign the payload with a shared secret, and the signature is computed over the exact raw bytes, so read the body with await request.text() rather than request.json(), then pass the raw body, the signature header, and the secret to the provider's SDK verification function, or compute an HMAC and compare with a timing-safe comparison. Reject invalid signatures with 400 and check the timestamp to block replay attacks. Providers retry on failures and may deliver events more than once or out of order, so make processing idempotent: store the event id with a unique constraint and skip events already processed. Return a 2xx quickly; if work is slow, save the event and process it in a background job. Make sure the route is not cached and is excluded from auth redirects in middleware or proxy.",
+      "rubric_points": [
+        "Verifies the signature using the raw body via request.text()",
+        "Uses timing-safe comparison or SDK and checks timestamps against replay",
+        "Makes processing idempotent using the event id",
+        "Returns 2xx quickly and offloads slow work to a queue",
+        "Mentions Node runtime, no caching, and excluding from auth middleware"
+      ],
+      "expected_keywords": ["webhook", "signature", "raw body", "request.text", "HMAC", "idempotency", "event id", "retries"],
+      "tags": ["nextjs", "webhooks", "security", "route-handlers"],
+      "estimated_time_sec": 240,
+      "follow_up_question": "What would you do if the webhook events for the same order arrive out of order?"
+    },
+    {
+      "topic": "REST APIs",
+      "difficulty": "easy",
+      "text": "What are good practices for naming REST API endpoints and resources?",
+      "reference_answer": "Use nouns for resources, not verbs, because the HTTP method already says the action: GET /orders, not GET /getOrders. Use plural collection names, like /users and /users/42, so collections and single items are consistent. Show relationships with nesting, such as /users/42/orders, but keep nesting shallow, usually one level, and use query parameters for filtering, sorting, and pagination, like /orders?status=shipped&sort=-created_at. Use lowercase letters and hyphens for multi-word paths, such as /order-items, and keep field naming consistent in JSON, for example camelCase or snake_case throughout. Do not include file extensions or implementation details in URLs. For actions that do not map well to CRUD, a sub-resource like POST /orders/42/cancel is an accepted pragmatic choice. Consistency across the whole API matters more than any single rule.",
+      "rubric_points": [
+        "Nouns not verbs; HTTP methods express actions",
+        "Plural collection names and ids for single items",
+        "Shallow nesting for relationships",
+        "Query parameters for filter, sort, and pagination",
+        "Consistency in casing and naming; pragmatic action endpoints"
+      ],
+      "expected_keywords": ["resources", "nouns", "plural", "HTTP methods", "query parameters", "nesting", "consistency"],
+      "tags": ["rest", "api-design"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "How would you design an endpoint to search products by several optional filters?"
+    },
+    {
+      "topic": "REST APIs",
+      "difficulty": "medium",
+      "text": "How would you implement rate limiting for a REST API, and how should the API tell clients they are being limited?",
+      "reference_answer": "Rate limiting caps how many requests a client can make in a time window to protect the service from abuse and overload. First choose the key: API key or user id for authenticated traffic, and IP address for anonymous endpoints like login. Common algorithms are fixed window (simple but allows bursts at window edges), sliding window (smoother), and token bucket (allows short bursts up to a bucket size while keeping a steady average rate). With several server instances, store counters in a shared store like Redis using atomic operations, or enforce limits at an API gateway or reverse proxy. When a client is over the limit, return 429 Too Many Requests with a Retry-After header saying how long to wait. Many APIs also send headers showing the limit and remaining requests, such as X-RateLimit-Limit and X-RateLimit-Remaining, or the standardized RateLimit headers. Clients should retry with exponential backoff and jitter.",
+      "rubric_points": [
+        "Explains purpose and choosing the key (user, API key, IP)",
+        "Names algorithms such as fixed window, sliding window, token bucket",
+        "Shared store like Redis or gateway for multiple instances",
+        "Returns 429 with Retry-After and rate limit headers",
+        "Client-side exponential backoff"
+      ],
+      "expected_keywords": ["rate limiting", "429", "Retry-After", "token bucket", "sliding window", "Redis", "API gateway", "exponential backoff"],
+      "tags": ["rest", "api-design", "scalability", "security"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "How would you give premium customers a higher rate limit than free users?"
+    },
+    {
+      "topic": "REST APIs",
+      "difficulty": "hard",
+      "text": "Compare offset-based and cursor-based pagination. How would you implement cursor pagination for a large, frequently updated table?",
+      "reference_answer": "Offset pagination uses LIMIT and OFFSET, like ?page=3&size=20. It is simple and lets users jump to any page, but the database still scans and discards all skipped rows, so deep pages get slow, and if rows are inserted or deleted between requests, users see duplicates or miss items. Cursor (keyset) pagination remembers the position of the last item instead. You sort by a stable, unique order, such as created_at plus id as a tie-breaker, and the next query asks for rows after that position: WHERE (created_at, id) < (:last_created_at, :last_id) ORDER BY created_at DESC, id DESC LIMIT 21. A composite index on those columns makes each page fast no matter how deep. Fetch one extra row to know if there is a next page. Return an opaque cursor, usually the last values base64-encoded, with a next link or has_more flag, so clients do not depend on its format. Cursor pagination cannot jump to page 50 easily and makes total counts costly, which is a fine trade-off for feeds and infinite scroll.",
+      "rubric_points": [
+        "Offset is simple but slow for deep pages and unstable under inserts or deletes",
+        "Cursor uses a stable unique sort key with a tie-breaker",
+        "Shows a WHERE clause seeking after the last values with a matching index",
+        "Returns an opaque cursor and has_more, fetching limit plus one",
+        "States trade-offs: no random page access, expensive totals"
+      ],
+      "expected_keywords": ["offset", "cursor", "keyset pagination", "tie-breaker", "composite index", "opaque cursor", "has_more", "LIMIT"],
+      "tags": ["rest", "pagination", "database", "performance"],
+      "estimated_time_sec": 240,
+      "follow_up_question": "How would you support a previous page link with cursor pagination?"
+    },
+    {
+      "topic": "Authentication",
+      "difficulty": "easy",
+      "text": "What is the difference between authentication and authorization?",
+      "reference_answer": "Authentication answers 'who are you?' It verifies identity, for example by checking a password, a one-time code, a passkey, or a token from a login provider. Authorization answers 'what are you allowed to do?' It decides whether an authenticated user can access a resource or perform an action, for example whether a user can delete a post or view an admin page. Authentication always comes first, because you need to know who the user is before checking their permissions. Common authorization models are role-based access control, where permissions come from roles like admin or editor, and attribute or ownership based checks, like users can only edit their own orders. In HTTP, a failed authentication usually returns 401 Unauthorized, and a failed authorization returns 403 Forbidden. OAuth 2.0 is mainly about authorization, while OpenID Connect adds authentication.",
+      "rubric_points": [
+        "Authentication verifies identity",
+        "Authorization decides permissions",
+        "Authentication comes before authorization",
+        "Mentions RBAC or ownership checks",
+        "Maps to 401 vs 403"
+      ],
+      "expected_keywords": ["authentication", "authorization", "identity", "permissions", "RBAC", "401", "403"],
+      "tags": ["authentication", "authorization", "security"],
+      "estimated_time_sec": 60,
+      "follow_up_question": "Where in your backend code should authorization checks live, and why?"
+    },
+    {
+      "topic": "Authentication",
+      "difficulty": "medium",
+      "text": "Where should a single-page application store authentication tokens: localStorage or cookies? Explain the XSS and CSRF trade-offs.",
+      "reference_answer": "Tokens in localStorage or sessionStorage can be read by any JavaScript running on the page, so a single XSS bug lets an attacker steal the token and use it from anywhere until it expires. The upside is that they are not sent automatically, so CSRF is not a concern. An HttpOnly cookie cannot be read by JavaScript, so XSS cannot steal it directly, though injected script can still make requests as the user while the page is open. Because browsers send cookies automatically, you must defend against CSRF, mainly with the SameSite attribute (Lax or Strict), plus CSRF tokens or Origin checks for sensitive actions. Cookies should also be Secure. The common recommendation is to keep sessions or refresh tokens in HttpOnly, Secure, SameSite cookies, often through a backend-for-frontend, and keep any access token short-lived and in memory if one is needed in JavaScript. Either way, preventing XSS with output encoding and a Content Security Policy is essential.",
+      "rubric_points": [
+        "localStorage is readable by JS and exposed to XSS token theft",
+        "HttpOnly cookies cannot be read by JS",
+        "Cookies require CSRF protection via SameSite, tokens, or Origin checks",
+        "Recommends HttpOnly Secure SameSite cookies or in-memory short-lived tokens",
+        "Mentions XSS prevention such as CSP is still needed"
+      ],
+      "expected_keywords": ["localStorage", "HttpOnly", "Secure", "SameSite", "XSS", "CSRF", "Content Security Policy", "refresh token"],
+      "tags": ["authentication", "security", "cookies", "spa"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "What is the difference between SameSite=Lax and SameSite=Strict, and which would you choose for a session cookie?"
+    },
+    {
+      "topic": "Authentication",
+      "difficulty": "hard",
+      "text": "How would you design access and refresh tokens with refresh token rotation and revocation?",
+      "reference_answer": "Use a short-lived access token, for example a JWT valid for 5 to 15 minutes, that APIs verify without a database lookup, and a long-lived refresh token used only to get new access tokens. Store refresh tokens securely: send them in an HttpOnly, Secure cookie scoped to the refresh endpoint, and keep only a hash of each token in the database with the user id, expiry, device info, and a family id. With rotation, every time a refresh token is used, the server issues a new refresh token and marks the old one as used. If a used refresh token is presented again, that suggests theft, so the server revokes the whole token family and forces a new login. Logout deletes or revokes the refresh token; changing a password revokes all of the user's tokens. Since access tokens cannot be recalled, keep them short, and for urgent cases use a deny list by token id or a per-user token version checked by the API. Handle concurrent refresh requests from multiple tabs with a short grace window.",
+      "rubric_points": [
+        "Short-lived access token plus long-lived refresh token with distinct roles",
+        "Stores refresh token in HttpOnly cookie and hashes it server-side",
+        "Rotation issues a new refresh token per use",
+        "Reuse detection revokes the token family",
+        "Revocation on logout or password change; deny list or token version for access tokens; handles concurrent refresh"
+      ],
+      "expected_keywords": ["access token", "refresh token", "rotation", "reuse detection", "revocation", "token family", "HttpOnly", "expiry"],
+      "tags": ["authentication", "jwt", "security", "session-management"],
+      "estimated_time_sec": 270,
+      "follow_up_question": "How would you let a user see and log out their sessions on other devices?"
+    },
+    {
+      "topic": "GraphQL",
+      "difficulty": "easy",
+      "text": "What are queries, mutations, and subscriptions in GraphQL?",
+      "reference_answer": "They are the three operation types in GraphQL, each defined as a root type in the schema. A query reads data, like a GET in REST, and the client lists exactly the fields it wants; top-level query fields may be resolved in parallel. A mutation changes data, such as creating, updating, or deleting, and returns a result, often the changed object, so the client can update its cache. When a request contains several top-level mutation fields, they run one after another in order. A subscription keeps a long-lived connection, usually over WebSockets or server-sent events, and the server pushes data to the client when an event happens, such as a new chat message. Operations can take variables, like query GetUser($id: ID!), which keeps queries reusable and avoids building strings by hand. All three are validated against the schema before execution.",
+      "rubric_points": [
+        "Query reads data and selects specific fields",
+        "Mutation writes data and returns results; top-level mutations run serially",
+        "Subscription pushes real-time updates over a long-lived connection",
+        "Mentions variables or schema root types"
+      ],
+      "expected_keywords": ["query", "mutation", "subscription", "schema", "variables", "WebSocket", "real-time"],
+      "tags": ["graphql", "api", "basics"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "Why is it better to use variables than to insert values directly into the query string?"
+    },
+    {
+      "topic": "GraphQL",
+      "difficulty": "medium",
+      "text": "How are errors and authorization usually handled in a GraphQL API?",
+      "reference_answer": "GraphQL responses have a data field and an errors array. A request can partly succeed: if one field fails, its value becomes null (if nullable) and an entry is added to errors with a message, path, and optional extensions such as a code like UNAUTHENTICATED or FORBIDDEN. Over HTTP, many servers return status 200 even when there are field errors, so clients must check the errors array. For expected business outcomes, such as 'email already taken', many teams model errors in the schema, for example a union result type, so clients get typed errors. Authentication usually happens once per request, when building the context from a token or cookie. Authorization should be checked in resolvers or, better, in the business logic layer they call, so every path to a piece of data is protected, not just the top-level query. Directives or middleware can help apply rules. In production, hide internal error details and stack traces.",
+      "rubric_points": [
+        "Explains data plus errors array and partial results with null fields",
+        "Mentions error extensions or codes and HTTP 200 behavior",
+        "Domain errors modeled in the schema, e.g. union result types",
+        "Authentication when building context; authorization in resolvers or business layer",
+        "Hides internal details in production"
+      ],
+      "expected_keywords": ["errors array", "partial data", "extensions", "context", "authorization", "resolvers", "union types", "nullable"],
+      "tags": ["graphql", "error-handling", "authorization"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "Why does making a field non-null affect how far an error spreads in the response?"
+    },
+    {
+      "topic": "GraphQL",
+      "difficulty": "hard",
+      "text": "How do you protect a public GraphQL API from expensive or malicious queries?",
+      "reference_answer": "Because clients write their own queries, one request can ask for deeply nested or huge amounts of data, like friends of friends of friends, and overload the server. Defenses work in layers. Depth limiting rejects queries nested beyond a set level. Query complexity or cost analysis gives each field a cost, multiplies by list sizes, and rejects queries above a budget before execution. Require pagination arguments with a maximum page size on list fields. Limit aliases and batched operations, since aliases can repeat an expensive field many times in one request. Set execution timeouts and rate limit by cost rather than by request count. For first-party apps, persisted queries or an allowlist mean the server only runs known, pre-registered operations. Many teams also disable introspection in production for private APIs, although this is not real security on its own. Use DataLoader to avoid N+1 queries, and monitor slow operations.",
+      "rubric_points": [
+        "Explains why arbitrary nested queries are a risk",
+        "Depth limiting and complexity or cost analysis",
+        "Pagination limits, alias and batch limits, timeouts",
+        "Persisted queries or allowlists for known clients",
+        "Rate limiting by cost; introspection and DataLoader as supporting measures"
+      ],
+      "expected_keywords": ["depth limiting", "query complexity", "cost analysis", "persisted queries", "rate limiting", "pagination", "aliases", "introspection"],
+      "tags": ["graphql", "security", "performance"],
+      "estimated_time_sec": 210,
+      "follow_up_question": "How would you calculate the cost of a query that requests users(first: 50) { posts(first: 20) { comments(first: 10) } }?"
+    }
+  ]
+}

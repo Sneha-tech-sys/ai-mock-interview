@@ -68,7 +68,7 @@ async def list_questions(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ):
-    stmt = select(Question).where(Question.is_active.is_(True))
+    stmt = select(Question).where(Question.is_active.is_(True), Question.owner_user_id.is_(None))
     if category:
         stmt = stmt.join(Category).where(Category.slug == category)
     if difficulty:
@@ -99,8 +99,8 @@ async def generate_question(body: GenerateQuestionRequest, user: CurrentUser, ra
 
 
 @router.get("/{question_id}", response_model=QuestionOut)
-async def get_question(question_id: int, db: DbSession, _: CurrentUser):
+async def get_question(question_id: int, db: DbSession, user: CurrentUser):
     question = await db.get(Question, question_id)
-    if question is None or not question.is_active:
+    if question is None or not question.is_active or not question.visible_to(user.id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Question not found")
     return question

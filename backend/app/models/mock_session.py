@@ -15,6 +15,7 @@ class MockSession(Base):
         CheckConstraint("difficulty IN ('easy', 'medium', 'hard')", name="difficulty"),
         CheckConstraint("status IN ('in_progress', 'finished', 'abandoned')", name="status"),
         CheckConstraint("num_questions BETWEEN 1 AND 20", name="num_questions"),
+        CheckConstraint("mode IN ('category', 'stack', 'resume')", name="mode"),
         Index("ix_mock_sessions_user_started", "user_id", "started_at"),
     )
 
@@ -34,6 +35,9 @@ class MockSession(Base):
     num_questions: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("5"))
     topic: Mapped[str | None] = mapped_column(String(100))
     use_web_search: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    mode: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'category'"))
+    # Stack mode: [{"category": slug, "topic": name}, ...], cycled through question by question.
+    plan_json: Mapped[list[dict[str, str]] | None] = mapped_column(JSONB)
     question_ids: Mapped[list[int]] = mapped_column(
         ARRAY(Integer), nullable=False, server_default=text("'{}'")
     )

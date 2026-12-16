@@ -6,6 +6,7 @@ provider can be swapped by writing another subclass and changing `get_ai_provide
 
 import hashlib
 import json
+import logging
 from abc import ABC, abstractmethod
 from functools import lru_cache
 from typing import TypeVar
@@ -17,6 +18,7 @@ from redis.asyncio import Redis
 from app.core.config import get_settings
 
 T = TypeVar("T", bound=BaseModel)
+logger = logging.getLogger(__name__)
 
 
 class AIServiceError(Exception):
@@ -24,6 +26,9 @@ class AIServiceError(Exception):
 
 
 class AIProvider(ABC):
+    # Identifies the embedding space; part of the embedding cache key.
+    embedding_id: str = "unknown"
+
     @abstractmethod
     async def chat_json(
         self, system: str, user: str, schema: type[T], temperature: float = 0.2
@@ -49,6 +54,7 @@ class OpenAIProvider(AIProvider):
         self.client = AsyncOpenAI(api_key=s.OPENAI_API_KEY, timeout=60, max_retries=2)
         self.chat_model = s.OPENAI_CHAT_MODEL
         self.embedding_model = s.OPENAI_EMBEDDING_MODEL
+        self.embedding_id = f"openai:{s.OPENAI_EMBEDDING_MODEL}"
         self.transcribe_model = s.OPENAI_TRANSCRIBE_MODEL
 
     async def chat_json(
@@ -111,15 +117,22 @@ class OpenAIProvider(AIProvider):
 
 @lru_cache
 def get_ai_provider() -> AIProvider:
+    s = get_settings()
+    if s.AI_PROVIDER == "fake":
+        if s.ENV == "production":
+            raise AIServiceError("AI_PROVIDER=fake is for local development only")
+        from app.services.fake_ai import FakeAIProvider  # local import: fake_ai imports this module
+
+        logger.warning("AI_PROVIDER=fake: using the offline AI provider (no real grading)")
+        return FakeAIProvider()
     return OpenAIProvider()
 
 
 async def embed_cached(redis: Redis, provider: AIProvider, texts: list[str]) -> list[list[float]]:
     """Embed texts, reusing Redis-cached vectors for texts seen before."""
     s = get_settings()
-    keys = [
-        f"emb:{s.OPENAI_EMBEDDING_MODEL}:{hashlib.sha256(t.encode()).hexdigest()}" for t in texts
-    ]
+    space = getattr(provider, "embedding_id", f"openai:{s.OPENAI_EMBEDDING_MODEL}")
+    keys = [f"emb:{space}:{hashlib.sha256(t.encode()).hexdigest()}" for t in texts]
     cached = await redis.mget(keys) if keys else []
     result: list[list[float] | None] = [json.loads(c) if c else None for c in cached]
 

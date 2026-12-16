@@ -121,7 +121,7 @@ async def connect_redis() -> Redis | None:
 async def run(args: argparse.Namespace) -> int:
     settings = get_settings()
     redis = await connect_redis()
-    has_openai = bool(settings.OPENAI_API_KEY)
+    has_openai = bool(settings.OPENAI_API_KEY) or settings.AI_PROVIDER == "fake"
 
     if args.web and not (has_openai and settings.TAVILY_API_KEY):
         print("--web needs both OPENAI_API_KEY and TAVILY_API_KEY in .env")

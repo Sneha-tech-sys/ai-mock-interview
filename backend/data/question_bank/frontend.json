@@ -1,0 +1,407 @@
+{
+  "category": "frontend",
+  "questions": [
+    {
+      "topic": "React",
+      "difficulty": "easy",
+      "text": "What is the difference between props and state in React?",
+      "reference_answer": "Props are inputs passed from a parent component to a child, like function arguments. A component must treat its props as read-only and never change them. State is data owned and managed by the component itself, created with hooks like useState or useReducer, and it can change over time in response to user actions or network results. Updating state with its setter schedules a re-render of that component and its children. When a parent's state changes, it may pass new props down, which causes children to re-render with the new values. Data flows one way, from parent to child; a child changes parent data by calling a callback function passed down as a prop. If two components need the same data, you lift the state up to their closest common parent.",
+      "rubric_points": [
+        "Props come from the parent and are read-only",
+        "State is owned by the component and changes over time via a setter",
+        "State updates trigger re-renders",
+        "Explains one-way data flow and callbacks or lifting state up"
+      ],
+      "expected_keywords": ["props", "state", "read-only", "useState", "re-render", "one-way data flow", "lifting state up"],
+      "tags": ["react", "fundamentals", "state"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "Why should you not copy props into state, and what problems can that cause?"
+    },
+    {
+      "topic": "React",
+      "difficulty": "medium",
+      "text": "What are Actions in React 19, and how do useActionState and useOptimistic help with forms?",
+      "reference_answer": "In React 19, an Action is an async function used inside a transition, most often passed to a form's action prop. React automatically tracks the pending state, resets uncontrolled form fields after a successful submit, and lets errors reach error boundaries. useActionState(actionFn, initialState) wraps an action and returns the latest result state, a wrapped action to pass to the form, and an isPending flag, which removes the manual loading and error state code. useFormStatus, from react-dom, lets a child component such as a submit button read whether the parent form is submitting. useOptimistic lets you show an expected result immediately, for example a new comment appearing at once, while the real request runs; when the action finishes, React switches back to the real state, so the optimistic value disappears or is replaced. Together they make form handling shorter and give a faster-feeling UI.",
+      "rubric_points": [
+        "Defines an Action as an async function run in a transition, often via form action prop",
+        "useActionState returns state, a wrapped action, and isPending",
+        "useOptimistic shows a temporary optimistic value until the action settles",
+        "Mentions useFormStatus for pending state in child components"
+      ],
+      "expected_keywords": ["Actions", "useActionState", "useOptimistic", "useFormStatus", "isPending", "transition", "form action"],
+      "tags": ["react", "react-19", "forms", "hooks"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "What happens to the optimistic update if the server action fails, and how would you show an error to the user?"
+    },
+    {
+      "topic": "React",
+      "difficulty": "hard",
+      "text": "Explain concurrent rendering in React. How do useTransition and useDeferredValue keep the UI responsive?",
+      "reference_answer": "Concurrent rendering lets React prepare a new UI in the background and interrupt that work if something more urgent happens. Updates get priorities: urgent updates like typing or clicking must show quickly, while transition updates like filtering a big list or switching tabs can wait. useTransition returns isPending and startTransition; state updates inside startTransition are marked non-urgent, so React can pause or throw away that render if the user types again, and the input stays responsive. isPending lets you show a hint like a spinner. useDeferredValue takes a value and returns a version that lags behind during heavy renders; it is useful when you do not control the code that sets the state, such as a prop. React first re-renders with the old deferred value, then renders the new value in the background. Neither hook makes rendering itself faster, and they do not debounce network requests; they only change scheduling. A controlled input's own state should not be updated inside a transition.",
+      "rubric_points": [
+        "Explains that concurrent rendering is interruptible and priority based",
+        "useTransition marks updates as non-urgent and gives isPending",
+        "useDeferredValue defers a value, useful when you do not own the setter",
+        "Notes they change scheduling, not speed, and are not a debounce",
+        "Input state itself should stay urgent"
+      ],
+      "expected_keywords": ["concurrent rendering", "useTransition", "startTransition", "useDeferredValue", "isPending", "interruptible", "priority"],
+      "tags": ["react", "concurrency", "performance", "hooks"],
+      "estimated_time_sec": 210,
+      "follow_up_question": "How would you combine useDeferredValue with React.memo to avoid re-rendering a slow list on every keystroke?"
+    },
+    {
+      "topic": "Redux",
+      "difficulty": "easy",
+      "text": "How do React components read from and write to a Redux store using React Redux hooks?",
+      "reference_answer": "First, you wrap the app in the Provider component from react-redux and pass it the store created with configureStore. Inside any component, useSelector takes a selector function that receives the whole state and returns the piece the component needs, such as state.cart.items. The component subscribes to the store and re-renders only when the selected value changes by reference. To change state, useDispatch returns the store's dispatch function, and you dispatch actions, usually created by action creators generated by createSlice, for example dispatch(itemAdded(product)). In TypeScript projects it is common to create typed versions of these hooks with useSelector.withTypes and useDispatch.withTypes. Components should select the smallest data they need to avoid extra renders.",
+      "rubric_points": [
+        "Mentions Provider wrapping the app with the store",
+        "useSelector reads a slice of state with a selector",
+        "useDispatch to dispatch actions, often from createSlice",
+        "Re-renders when the selected value changes; select minimal data"
+      ],
+      "expected_keywords": ["Provider", "useSelector", "useDispatch", "dispatch", "selector", "createSlice"],
+      "tags": ["redux", "react-redux", "hooks"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "Why can a selector like state => state.items.filter(i => i.done) cause unnecessary re-renders?"
+    },
+    {
+      "topic": "Redux",
+      "difficulty": "medium",
+      "text": "What are memoized selectors in Redux, and when should you use createSelector?",
+      "reference_answer": "A selector is a function that takes Redux state and returns derived data. useSelector compares the returned value with the previous one by reference, so a selector that returns a new array or object every time, for example by using filter or map, makes the component re-render on every store update, even when nothing relevant changed. createSelector, from Reselect and re-exported by Redux Toolkit, builds a memoized selector: you give it input selectors and a result function. The result function only re-runs when one of the inputs changes by reference, otherwise it returns the cached result, so the reference stays stable. Use it for derived data that is expensive or that returns new references, such as filtered lists or totals. Do not wrap simple field lookups like state => state.user.name, because they already return stable values. A memoized selector with parameters may need one instance per component to avoid cache misses.",
+      "rubric_points": [
+        "Explains reference comparison in useSelector and why new arrays cause re-renders",
+        "createSelector uses input selectors and a result function and caches the result",
+        "Use for derived or expensive data, not simple lookups",
+        "Mentions cache size or per-component instances for parameterized selectors"
+      ],
+      "expected_keywords": ["createSelector", "Reselect", "memoization", "derived data", "reference equality", "input selectors"],
+      "tags": ["redux", "selectors", "performance"],
+      "estimated_time_sec": 120,
+      "follow_up_question": "How would you write a selector that takes a category id as an argument and still memoizes well when several components use it?"
+    },
+    {
+      "topic": "Redux",
+      "difficulty": "hard",
+      "text": "In RTK Query, how do cache tags and invalidation work, and how would you implement an optimistic update?",
+      "reference_answer": "RTK Query stores each query result in a cache entry keyed by endpoint and arguments. Query endpoints declare providesTags, such as a list tag { type: 'Post', id: 'LIST' } and one tag per item { type: 'Post', id }. Mutation endpoints declare invalidatesTags; when a mutation succeeds, every active query that provides a matching tag is automatically refetched, so lists stay in sync without manual code. Unused cache entries are removed after keepUnusedDataFor seconds, 60 by default. For an optimistic update, you use the mutation's onQueryStarted lifecycle: call dispatch(api.util.updateQueryData(endpointName, args, draft => { ... })) to change the cached data immediately with Immer, which returns a patch result. Then await queryFulfilled; if it throws, call patchResult.undo() to roll back. A pessimistic update is the same idea but applied only after queryFulfilled resolves. Choosing good tag granularity avoids refetching too much or too little.",
+      "rubric_points": [
+        "providesTags on queries and invalidatesTags on mutations trigger refetch",
+        "Explains LIST tag plus per-item id tags for granularity",
+        "Optimistic update via onQueryStarted and api.util.updateQueryData",
+        "Rollback with patchResult.undo when queryFulfilled rejects",
+        "Mentions cache lifetime or keepUnusedDataFor"
+      ],
+      "expected_keywords": ["RTK Query", "providesTags", "invalidatesTags", "onQueryStarted", "updateQueryData", "queryFulfilled", "undo"],
+      "tags": ["redux", "rtk-query", "caching", "data-fetching"],
+      "estimated_time_sec": 240,
+      "follow_up_question": "When would you prefer a pessimistic update over an optimistic one?"
+    },
+    {
+      "topic": "Zustand",
+      "difficulty": "easy",
+      "text": "How do you read and update state in a Zustand store, and what do set and get do?",
+      "reference_answer": "You create a store with create from zustand, passing a function that receives set and get and returns the initial state plus action functions. set updates state: you can pass a partial object, like set({ count: 0 }), or a function that receives the current state and returns the changes, like set(state => ({ count: state.count + 1 })). By default set merges the new values into the top level of the state, so you do not need to spread the other top-level fields, but nested objects must still be copied immutably. get returns the current state and is useful inside actions that need to read state without triggering an update. In components you call the hook with a selector, such as useCounter(state => state.count). Outside React you can use useCounter.getState() and useCounter.setState().",
+      "rubric_points": [
+        "Store created with create, containing state and actions together",
+        "set accepts an object or updater function and shallow-merges at top level",
+        "Nested data still needs immutable updates",
+        "get reads current state inside actions",
+        "Reading in components with a selector, or getState outside React"
+      ],
+      "expected_keywords": ["create", "set", "get", "selector", "shallow merge", "getState", "immutable"],
+      "tags": ["zustand", "state-management", "basics"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "How would you reset a Zustand store to its initial state, for example on logout?"
+    },
+    {
+      "topic": "Zustand",
+      "difficulty": "medium",
+      "text": "How does Zustand's persist middleware work, and what hydration problems can it cause in a server-rendered app?",
+      "reference_answer": "The persist middleware wraps the store creator and saves the state to a storage engine, localStorage by default via createJSONStorage, under a name you choose. On startup it reads the saved data and rehydrates the store. Options include partialize to save only some fields, version and migrate to handle changes to the stored shape, and onRehydrateStorage for a callback when rehydration finishes. In server-rendered apps like Next.js, the server has no localStorage, so it renders with the initial state, while the browser may rehydrate with saved data. If the client renders different markup than the server during hydration, React reports a hydration mismatch. Common fixes are to render persisted values only after mount, check the persist API's hasHydrated, or use skipHydration: true and call the store's persist.rehydrate() inside a useEffect. Never persist sensitive data like tokens in localStorage.",
+      "rubric_points": [
+        "persist saves state to storage (localStorage by default) and rehydrates on load",
+        "Mentions options like partialize, version and migrate",
+        "Explains server vs client state difference causing hydration mismatch",
+        "Gives a fix such as skipHydration with manual rehydrate or rendering after mount",
+        "Warns about persisting sensitive data"
+      ],
+      "expected_keywords": ["persist", "localStorage", "rehydrate", "partialize", "hydration mismatch", "skipHydration", "migrate"],
+      "tags": ["zustand", "middleware", "ssr", "nextjs"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "How would you migrate persisted data when you rename a field in the store?"
+    },
+    {
+      "topic": "Zustand",
+      "difficulty": "hard",
+      "text": "Why is a global Zustand store risky in a Next.js App Router app, and how should you set up stores there?",
+      "reference_answer": "A store created with create at module level is a singleton. On the server, one Node process handles many requests, so if server-side code writes request-specific data such as the current user into that module-level store, the data can leak into another user's render. Also, Server Components cannot use hooks, so they cannot read the store anyway. The recommended pattern is to create a store per request: write a factory using createStore from zustand/vanilla, create the store inside a Client Component provider (for example with useState or a ref so it is created once per mount), and share it through React Context. Components then read it with a custom hook that calls useStore(storeFromContext, selector). Initial data fetched in a Server Component can be passed as props to the provider to initialize the store. This keeps each request isolated, avoids hydration mismatches, and keeps server data fetching in Server Components rather than in the store.",
+      "rubric_points": [
+        "Explains module-level singleton shared across server requests and data leak risk",
+        "Server Components cannot use hooks or client stores",
+        "Per-request store via createStore from zustand/vanilla plus React Context provider",
+        "Reads with useStore and a selector via a custom hook",
+        "Initializes store from server-fetched props"
+      ],
+      "expected_keywords": ["singleton", "per-request store", "createStore", "zustand/vanilla", "Context", "useStore", "Server Components"],
+      "tags": ["zustand", "nextjs", "app-router", "ssr"],
+      "estimated_time_sec": 210,
+      "follow_up_question": "If the store is created inside the provider, how do you make sure it is not recreated on every re-render?"
+    },
+    {
+      "topic": "Next.js",
+      "difficulty": "easy",
+      "text": "What does the next/image component do, and why use it instead of a plain img tag?",
+      "reference_answer": "The Image component from next/image extends the HTML img element with automatic optimizations. It serves resized images for different screen sizes using srcset and the sizes prop, and converts them to modern formats such as WebP or AVIF when the browser supports them. Images are lazy-loaded by default, so off-screen images do not delay the page. Because it requires width and height, or the fill prop with a sized parent, the browser reserves space and avoids layout shift, which helps CLS. For the main above-the-fold image, you should mark it as high priority (the preload prop in Next.js 16, priority in older versions) so it is not lazy-loaded, which helps LCP. Remote images must be allowed in next.config with remotePatterns for security.",
+      "rubric_points": [
+        "Automatic resizing and responsive srcset",
+        "Modern formats like WebP or AVIF",
+        "Lazy loading by default",
+        "Width and height or fill prevent layout shift (CLS)",
+        "Hero image should be prioritized; remote images need remotePatterns"
+      ],
+      "expected_keywords": ["next/image", "lazy loading", "srcset", "WebP", "AVIF", "layout shift", "remotePatterns", "LCP"],
+      "tags": ["nextjs", "images", "performance"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "What does the sizes prop do, and what happens if you leave it out on a full-width responsive image?"
+    },
+    {
+      "topic": "Next.js",
+      "difficulty": "medium",
+      "text": "How do dynamic routes and generateStaticParams work in the Next.js App Router?",
+      "reference_answer": "A folder name in square brackets, like app/blog/[slug]/page.tsx, creates a dynamic segment, and the page receives the value through the params prop. Catch-all segments use [...slug] and optional catch-all use [[...slug]]. Since Next.js 15, params and searchParams are Promises, so you write const { slug } = await params in a Server Component, or use React's use() in a Client Component. generateStaticParams is an async function exported from the page that returns a list of param objects, such as [{ slug: 'hello' }]; Next.js pre-renders those pages at build time, which is the App Router replacement for getStaticPaths. Paths not returned are rendered on demand at request time by default; you can export dynamicParams = false to return a 404 for them instead. generateMetadata can use the same params to set per-page titles. fetch calls with the same arguments inside generateStaticParams and the page are deduplicated.",
+      "rubric_points": [
+        "Bracket folders create dynamic segments; mentions catch-all variants",
+        "params is a Promise in Next.js 15+ and must be awaited",
+        "generateStaticParams pre-renders listed paths at build time (replaces getStaticPaths)",
+        "Explains dynamicParams for paths not returned",
+        "Mentions generateMetadata or request deduplication"
+      ],
+      "expected_keywords": ["dynamic segment", "params", "generateStaticParams", "dynamicParams", "catch-all", "build time", "getStaticPaths"],
+      "tags": ["nextjs", "app-router", "routing", "static-generation"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "For a blog with 100,000 posts, would you return all slugs from generateStaticParams? What would you do instead?"
+    },
+    {
+      "topic": "Next.js",
+      "difficulty": "hard",
+      "text": "Explain how caching and revalidation work in the Next.js App Router, and how you would refresh data after a mutation.",
+      "reference_answer": "Next.js has several cache layers. Request memoization dedupes identical fetch calls within one render on the server. The Data Cache stores fetch or cached function results across requests and deployments. The Full Route Cache stores the rendered HTML and RSC payload of static routes. The client-side Router Cache keeps visited route payloads in the browser for fast back and forward navigation. Since Next.js 15, fetch is not cached by default, and you opt in with options like cache: 'force-cache' or next: { revalidate: 60, tags: ['posts'] }. Next.js 16 adds Cache Components, where you mark functions or components with the 'use cache' directive and control lifetime with cacheLife and cacheTag. Revalidation is time-based (serve stale, regenerate in the background after the interval) or on-demand. After a mutation, usually in a Server Action, you call revalidateTag or revalidatePath to mark data stale; inside Server Actions, updateTag or refresh can be used so the user sees their own change immediately. Always check which version the project uses, because defaults changed between versions.",
+      "rubric_points": [
+        "Names multiple cache layers (memoization, data cache, full route cache, router cache)",
+        "Notes fetch is uncached by default since Next.js 15 and shows how to opt in",
+        "Explains time-based vs on-demand revalidation",
+        "Uses revalidateTag or revalidatePath (or updateTag) after a mutation in a Server Action",
+        "Mentions 'use cache' / Cache Components in Next.js 16 or version differences"
+      ],
+      "expected_keywords": ["Data Cache", "Full Route Cache", "Router Cache", "revalidate", "revalidateTag", "revalidatePath", "use cache", "tags"],
+      "tags": ["nextjs", "caching", "app-router", "server-actions"],
+      "estimated_time_sec": 270,
+      "follow_up_question": "A user updates their profile but still sees the old name after navigating back. Which cache could cause this, and how do you fix it?"
+    },
+    {
+      "topic": "HTML",
+      "difficulty": "easy",
+      "text": "What is the purpose of the DOCTYPE declaration and the viewport meta tag?",
+      "reference_answer": "The <!DOCTYPE html> declaration at the very top of the page tells the browser to render the document in standards mode using modern HTML and CSS rules. Without it, browsers fall back to quirks mode, which imitates old browser bugs, for example a different box model calculation, so layouts can break in surprising ways. The viewport meta tag, usually <meta name='viewport' content='width=device-width, initial-scale=1'>, tells mobile browsers to make the layout viewport as wide as the device screen instead of pretending to be a wide desktop page, often around 980 pixels, and zooming out. Without it, media queries and responsive layouts do not work as expected on phones and text appears tiny. You should not disable user zoom with maximum-scale=1 or user-scalable=no, because that hurts accessibility.",
+      "rubric_points": [
+        "DOCTYPE triggers standards mode instead of quirks mode",
+        "Quirks mode causes inconsistent rendering",
+        "Viewport meta sets layout width to the device width",
+        "Needed for responsive design and media queries on mobile",
+        "Avoid disabling zoom for accessibility"
+      ],
+      "expected_keywords": ["DOCTYPE", "standards mode", "quirks mode", "viewport", "width=device-width", "initial-scale", "responsive"],
+      "tags": ["html", "basics", "responsive"],
+      "estimated_time_sec": 60,
+      "follow_up_question": "What other elements should almost every HTML document have in its head, and why?"
+    },
+    {
+      "topic": "HTML",
+      "difficulty": "medium",
+      "text": "What is ARIA, and when should and should not you use ARIA attributes?",
+      "reference_answer": "ARIA (Accessible Rich Internet Applications) is a set of HTML attributes that add or change the accessibility information exposed to assistive technologies like screen readers. There are roles, such as role='dialog' or role='tablist', states such as aria-expanded and aria-checked, and properties such as aria-label, aria-labelledby, aria-describedby, and aria-live. The first rule of ARIA is to use a native HTML element when one exists, because native elements like button, a, input, and details have built-in semantics and keyboard support. ARIA only changes what is announced; it does not add behavior, so a div with role='button' still needs tabindex and keyboard handlers. Use ARIA for custom widgets without a native equivalent, to name icon-only buttons, to link labels and errors to inputs, and to announce live updates. Wrong ARIA is worse than none, so test with a screen reader and automated tools like axe.",
+      "rubric_points": [
+        "Defines ARIA roles, states, and properties for assistive technology",
+        "States the first rule: prefer native semantic elements",
+        "ARIA changes semantics only, not behavior or keyboard support",
+        "Gives valid use cases such as icon buttons, live regions, custom widgets",
+        "Mentions testing or that bad ARIA hurts"
+      ],
+      "expected_keywords": ["ARIA", "role", "aria-label", "aria-expanded", "aria-live", "screen reader", "native elements", "accessibility"],
+      "tags": ["html", "accessibility", "aria"],
+      "estimated_time_sec": 120,
+      "follow_up_question": "How would you make an icon-only close button accessible?"
+    },
+    {
+      "topic": "HTML",
+      "difficulty": "hard",
+      "text": "How would you build an accessible modal dialog, and what does the native dialog element give you?",
+      "reference_answer": "An accessible modal must move focus into the dialog when it opens, keep keyboard focus inside it while open, close with the Escape key, make the content behind it unavailable to mouse, keyboard, and screen readers, have an accessible name, and return focus to the element that opened it when it closes. The native dialog element handles most of this. Calling showModal() opens it in the top layer above all other content, makes the rest of the page inert, moves focus into the dialog, supports closing with Escape, and lets you style the backdrop with the ::backdrop pseudo-element. Closing it with close() returns focus to the previously focused element in modern browsers. You still give it a name with aria-labelledby pointing at its heading, provide a visible close button, and decide initial focus, for example with the autofocus attribute. Avoid using the open attribute directly for modals, because that opens it non-modally. For custom implementations you would use role='dialog', aria-modal='true', the inert attribute on the background, and a focus trap.",
+      "rubric_points": [
+        "Lists requirements: focus moves in, trapped, Escape closes, focus returns, background inert",
+        "showModal gives top layer, inert background, Escape handling, and ::backdrop",
+        "Needs an accessible name via aria-labelledby and a visible close button",
+        "Difference between showModal and the open attribute or show()",
+        "Mentions custom approach with role dialog, aria-modal, inert"
+      ],
+      "expected_keywords": ["dialog", "showModal", "focus trap", "inert", "Escape", "aria-labelledby", "aria-modal", "::backdrop"],
+      "tags": ["html", "accessibility", "dialog", "focus-management"],
+      "estimated_time_sec": 210,
+      "follow_up_question": "How would you prevent the page behind the modal from scrolling while the dialog is open?"
+    },
+    {
+      "topic": "CSS",
+      "difficulty": "easy",
+      "text": "What is the difference between px, em, rem, %, and viewport units in CSS?",
+      "reference_answer": "px is a fixed CSS pixel unit and does not scale with the user's font size setting. em is relative to the font size of the element itself, or of the parent when used for font-size, so nested em values compound and can grow or shrink unexpectedly. rem is relative to the root html element's font size, usually 16px by default, so it is predictable and respects the user's browser font settings, which is why it is the common choice for font sizes and spacing. % is relative to the parent, for example the parent's width for width and padding. Viewport units vw and vh are 1 percent of the viewport width and height; on mobile, 100vh can be taller than the visible area because of browser toolbars, so newer units dvh, svh, and lvh are often better. Using rem for text helps accessibility.",
+      "rubric_points": [
+        "px is fixed and ignores user font settings",
+        "em is relative to element or parent font size and compounds",
+        "rem is relative to root font size and is predictable",
+        "% is relative to the parent; vw/vh to the viewport",
+        "Mentions dvh/svh issue or accessibility benefit of rem"
+      ],
+      "expected_keywords": ["px", "em", "rem", "root font size", "vw", "vh", "dvh", "accessibility"],
+      "tags": ["css", "units", "responsive"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "Why might a full-screen section set to height: 100vh get cut off on mobile Safari, and how would you fix it?"
+    },
+    {
+      "topic": "CSS",
+      "difficulty": "medium",
+      "text": "What are CSS container queries, and how are they different from media queries?",
+      "reference_answer": "Media queries change styles based on the viewport or device, such as screen width, so a component styled with them behaves the same no matter where it is placed. Container queries change styles based on the size of a parent container, so a component can adapt to the space it actually has, for example a card that is horizontal in a wide main area and vertical in a narrow sidebar. You first mark an ancestor as a container with container-type: inline-size, optionally naming it with container-name, and then write @container (min-width: 400px) { ... } rules for its descendants. There are also container query units like cqi and cqw that are relative to the container's size. Container queries make components truly reusable. Media queries are still right for page-level layout and for user preferences like prefers-color-scheme and prefers-reduced-motion. Container queries are supported in all modern browsers.",
+      "rubric_points": [
+        "Media queries respond to the viewport; container queries to a parent container",
+        "Requires container-type on an ancestor and uses @container rules",
+        "Explains benefit for reusable components in different layouts",
+        "Mentions container units or that media queries remain useful for page layout and preferences"
+      ],
+      "expected_keywords": ["container queries", "@container", "container-type", "inline-size", "media queries", "viewport", "reusable components"],
+      "tags": ["css", "responsive", "container-queries"],
+      "estimated_time_sec": 120,
+      "follow_up_question": "Can an element query its own size with a container query? Why or why not?"
+    },
+    {
+      "topic": "CSS",
+      "difficulty": "hard",
+      "text": "What is a stacking context, and why might a high z-index value still not bring an element to the front?",
+      "reference_answer": "A stacking context is a group of elements that are layered together along the z-axis and treated as one unit by their parent. z-index values only compete with other elements inside the same stacking context. The root element creates one, and new ones are created by things like a positioned element with a z-index other than auto, an element with opacity below 1, transform, filter, will-change on those properties, isolation: isolate, position: fixed or sticky, and flex or grid children with a z-index. If a modal with z-index: 9999 sits inside a parent that has its own stacking context with z-index: 1, the modal can never appear above a sibling of that parent with z-index: 2, because the whole parent group is painted at level 1. Also, z-index has no effect on a non-positioned element that is not a flex or grid item. Fixes include rendering the element elsewhere, for example with a React portal or the top layer via the dialog element or popover, or removing the property that created the unwanted context.",
+      "rubric_points": [
+        "Defines stacking context as an isolated layering group",
+        "z-index only compares within the same stacking context",
+        "Lists several triggers like opacity, transform, positioned with z-index, isolation",
+        "Explains the trapped child example",
+        "Offers fixes such as portals, top layer, or removing the trigger"
+      ],
+      "expected_keywords": ["stacking context", "z-index", "opacity", "transform", "isolation", "position", "portal", "top layer"],
+      "tags": ["css", "z-index", "layout"],
+      "estimated_time_sec": 180,
+      "follow_up_question": "How would you debug which ancestor is creating the stacking context that traps your element?"
+    },
+    {
+      "topic": "Tailwind CSS",
+      "difficulty": "easy",
+      "text": "How do you make a responsive layout and add hover or dark mode styles in Tailwind CSS?",
+      "reference_answer": "Tailwind uses variants written as prefixes before a utility class. Responsive design is mobile-first: an unprefixed class applies to all screen sizes, and a prefix like md: applies from the md breakpoint (48rem by default) and up. For example, grid-cols-1 md:grid-cols-2 lg:grid-cols-4 shows one column on phones and four on large screens. State variants like hover:, focus:, focus-visible:, active:, and disabled: style interactive states, for example bg-blue-600 hover:bg-blue-700. The dark: variant applies styles in dark mode; by default in Tailwind v4 it follows the user's operating system setting through prefers-color-scheme, and you can switch it to a class or data attribute toggle with @custom-variant. Variants can be stacked, like md:hover:underline.",
+      "rubric_points": [
+        "Explains mobile-first breakpoints with prefixes like md: and lg:",
+        "Unprefixed classes apply to all sizes",
+        "State variants such as hover: and focus:",
+        "dark: variant uses prefers-color-scheme by default and can be class-based",
+        "Variants can be combined"
+      ],
+      "expected_keywords": ["mobile-first", "breakpoints", "md:", "hover:", "dark:", "variants", "prefers-color-scheme"],
+      "tags": ["tailwind", "responsive", "dark-mode"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "Why does sm:text-center not center text on a small phone screen?"
+    },
+    {
+      "topic": "Tailwind CSS",
+      "difficulty": "medium",
+      "text": "In a reusable React component, how do you safely combine default Tailwind classes with classes passed in by the caller?",
+      "reference_answer": "Simply joining strings, like 'px-4 ' + className, does not work reliably when both contain conflicting utilities such as px-4 and px-2. Which one wins depends on the order of rules in the generated CSS, not on the order in the class attribute, so the result can be surprising. The common solution is two small libraries. clsx (or classnames) builds a class string from conditions, objects, and arrays. tailwind-merge's twMerge then removes conflicting Tailwind classes so the last one wins, for example twMerge('px-4 py-2', 'px-2') gives 'py-2 px-2'. Many projects combine them in a helper called cn. For components with variants such as size and intent, class-variance-authority (cva) defines variant class maps in one place. Keep full class names in the source so Tailwind can detect them.",
+      "rubric_points": [
+        "Explains that conflicting utilities are resolved by CSS order, not attribute order",
+        "Uses clsx for conditional classes",
+        "Uses tailwind-merge to resolve conflicts so the caller's class wins",
+        "Mentions a cn helper or cva for variants",
+        "Keeps full class names visible for detection"
+      ],
+      "expected_keywords": ["clsx", "tailwind-merge", "twMerge", "cn", "class conflicts", "cva", "variants"],
+      "tags": ["tailwind", "react", "components"],
+      "estimated_time_sec": 120,
+      "follow_up_question": "What are the trade-offs of tailwind-merge in terms of bundle size and runtime cost?"
+    },
+    {
+      "topic": "Tailwind CSS",
+      "difficulty": "hard",
+      "text": "How would you set up a theme with brand colors and a user-toggleable dark mode in Tailwind CSS v4?",
+      "reference_answer": "In Tailwind v4 theme configuration lives in CSS. After @import 'tailwindcss', you add an @theme block that defines design tokens as CSS variables in specific namespaces, for example --color-brand-500 or --font-display. Each token creates utilities such as bg-brand-500 and font-display, and also exists as a normal CSS variable you can use anywhere. For a dark mode toggle, you override the default media-query behavior with @custom-variant dark (&:where(.dark, .dark *)); then adding the dark class to the html element activates all dark: utilities. A scalable approach is semantic tokens: define variables like --color-surface and --color-text in @theme, then redefine their values inside a .dark selector, so components use bg-surface and do not need dark: classes everywhere. Use @theme inline when a token refers to another variable so the reference resolves correctly. To avoid a flash of the wrong theme, set the class with a small inline script before the page paints, reading the saved preference or prefers-color-scheme.",
+      "rubric_points": [
+        "Uses @import 'tailwindcss' and @theme with namespaced CSS variables",
+        "Explains tokens generate utilities like bg-brand-500",
+        "Uses @custom-variant to make dark: class-based",
+        "Describes semantic tokens overridden under .dark",
+        "Prevents flash of incorrect theme with early script"
+      ],
+      "expected_keywords": ["@theme", "CSS variables", "@custom-variant", "dark:", "design tokens", "semantic tokens", "flash of unstyled content"],
+      "tags": ["tailwind", "tailwind-v4", "theming", "dark-mode"],
+      "estimated_time_sec": 210,
+      "follow_up_question": "How would you support three options: light, dark, and follow system?"
+    },
+    {
+      "topic": "Web Performance",
+      "difficulty": "easy",
+      "text": "What is the difference between debouncing and throttling, and when would you use each?",
+      "reference_answer": "Both limit how often a function runs in response to frequent events. Debouncing waits until the events stop for a set delay and then runs the function once; every new event resets the timer. It fits search-as-you-type, where you only want to call the API after the user pauses typing, or saving a form draft. Throttling runs the function at most once per time interval no matter how many events fire, so it still runs regularly during continuous activity. It fits scroll or resize handlers, mouse movement tracking, or infinite scroll checks. Both reduce wasted work and network calls. For animations tied to scrolling, requestAnimationFrame or CSS scroll-driven features are often better, and IntersectionObserver can replace scroll handlers for detecting when elements are visible.",
+      "rubric_points": [
+        "Debounce runs after events stop for a delay; timer resets",
+        "Throttle runs at most once per interval during continuous events",
+        "Correct use cases: search input for debounce, scroll or resize for throttle",
+        "Mentions alternatives like requestAnimationFrame or IntersectionObserver"
+      ],
+      "expected_keywords": ["debounce", "throttle", "delay", "interval", "scroll", "search input", "requestAnimationFrame"],
+      "tags": ["performance", "javascript", "events"],
+      "estimated_time_sec": 75,
+      "follow_up_question": "How would you implement a debounce function from scratch?"
+    },
+    {
+      "topic": "Web Performance",
+      "difficulty": "medium",
+      "text": "How would you set up browser and CDN caching for a frontend app's static assets and HTML?",
+      "reference_answer": "Build tools give static assets like JS, CSS, fonts, and images content-hashed file names, such as app.3f9a2c.js. Because the name changes whenever the content changes, these files can be cached for a very long time with Cache-Control: public, max-age=31536000, immutable. The HTML document must not be cached that long, because it references the latest hashed files; use Cache-Control: no-cache, which means the browser must revalidate with the server, using ETag or Last-Modified to get a fast 304 Not Modified response when nothing changed. A CDN stores copies close to users, reducing latency; s-maxage controls CDN caching separately from the browser, and stale-while-revalidate lets caches serve a slightly old version while fetching a new one in the background. After a deploy, new HTML points to new hashed files, so users get updates without manual cache clearing. Private or user-specific responses should use private or no-store.",
+      "rubric_points": [
+        "Content-hashed file names enable long max-age with immutable",
+        "HTML uses no-cache with revalidation via ETag or Last-Modified",
+        "Explains CDN role and s-maxage or stale-while-revalidate",
+        "Mentions private or no-store for sensitive responses",
+        "Explains how deploys invalidate assets through new file names"
+      ],
+      "expected_keywords": ["Cache-Control", "max-age", "immutable", "content hash", "no-cache", "ETag", "CDN", "stale-while-revalidate"],
+      "tags": ["performance", "caching", "http", "cdn"],
+      "estimated_time_sec": 150,
+      "follow_up_question": "What is the difference between no-cache and no-store?"
+    },
+    {
+      "topic": "Web Performance",
+      "difficulty": "hard",
+      "text": "Your page has a poor INP score. How would you find the cause and fix it?",
+      "reference_answer": "INP (Interaction to Next Paint) measures the time from a click, tap, or key press until the next frame is painted, and a good score is 200 ms or less at the 75th percentile. Each interaction has three parts: input delay (the main thread is busy when the user acts), processing time (your event handlers run), and presentation delay (style, layout, and paint of the update). First find which interactions are slow using field data, such as the web-vitals library with attribution or CrUX, then reproduce in Chrome DevTools Performance panel to look for long tasks over 50 ms. Fixes depend on the part: break up long tasks and yield to the main thread, for example with scheduler.yield() where supported or setTimeout; defer non-urgent work after the visual update; move heavy computation to a Web Worker; reduce third-party scripts; in React, use useTransition for non-urgent updates, avoid unnecessary re-renders, and virtualize long lists; reduce DOM size and avoid forced synchronous layouts. Then verify with field data again.",
+      "rubric_points": [
+        "Defines INP and the 200 ms good threshold",
+        "Breaks interaction latency into input delay, processing, and presentation delay",
+        "Uses field data plus DevTools to find long tasks",
+        "Fixes: yield or break long tasks, Web Workers, defer work, reduce third-party JS",
+        "React-specific fixes like useTransition, memoization, or virtualization; reduce DOM size"
+      ],
+      "expected_keywords": ["INP", "long tasks", "main thread", "input delay", "yield", "Web Worker", "useTransition", "DevTools"],
+      "tags": ["performance", "core-web-vitals", "inp", "react"],
+      "estimated_time_sec": 240,
+      "follow_up_question": "Why can lab tools like Lighthouse fail to show an INP problem that real users experience?"
+    }
+  ]
+}

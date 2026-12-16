@@ -55,7 +55,11 @@ async def max_similarity(
     row = (
         await db.execute(
             select(Question.text, dist.label("distance"))
-            .where(Question.category_id == category_id, Question.embedding.is_not(None))
+            .where(
+                Question.category_id == category_id,
+                Question.embedding.is_not(None),
+                Question.owner_user_id.is_(None),
+            )
             .order_by(dist)
             .limit(1)
         )
@@ -84,9 +88,10 @@ class RagService:
     async def embed(self, texts: list[str]) -> list[list[float]]:
         return await embed_cached(self.redis, self.ai, texts)
 
-    async def get_category(self, slug: str) -> Category:
+    async def get_category(self, slug: str, *, listed_only: bool = True) -> Category:
+        """A category by slug. Internal ones (mixed stack, resume) only with listed_only=False."""
         category = await self.db.scalar(select(Category).where(Category.slug == slug))
-        if category is None:
+        if category is None or (listed_only and not category.is_listed):
             raise CategoryNotFoundError(slug)
         return category
 
@@ -161,6 +166,7 @@ class RagService:
             Question.category_id == category.id,
             Question.difficulty == difficulty,
             Question.is_active.is_(True),
+            Question.owner_user_id.is_(None),
         )
         if seen:
             stmt = stmt.where(Question.id.not_in(seen))
@@ -191,7 +197,11 @@ class RagService:
         dist = Question.embedding.cosine_distance(query_vec)
         rows = await self.db.scalars(
             select(Question.text)
-            .where(Question.category_id == category_id, Question.embedding.is_not(None))
+            .where(
+                Question.category_id == category_id,
+                Question.embedding.is_not(None),
+                Question.owner_user_id.is_(None),
+            )
             .order_by(dist)
             .limit(k)
         )

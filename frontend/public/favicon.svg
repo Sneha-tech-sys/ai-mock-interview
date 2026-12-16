@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#g)"/>
+  <!-- speech bubble with a microphone: "practise speaking" -->
+  <path d="M16 18h32a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H30l-9 7v-7h-5a6 6 0 0 1-6-6V24a6 6 0 0 1 6-6z" fill="#fff" fill-opacity=".95"/>
+  <rect x="28" y="22" width="8" height="13" rx="4" fill="#6366f1"/>
+  <path d="M24 31a8 8 0 0 0 16 0" fill="none" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M32 39v2.5" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

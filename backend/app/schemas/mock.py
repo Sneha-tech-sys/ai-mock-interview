@@ -7,8 +7,19 @@ from pydantic import BaseModel, Field
 from app.schemas.question import Difficulty, QuestionOut
 
 
+class StackItem(BaseModel):
+    category: str = Field(max_length=50)
+    topic: str = Field(min_length=1, max_length=100)
+
+
 class MockStartRequest(BaseModel):
-    category: str
+    """mode "category": one category (and optional topic).
+    mode "stack": questions rotate through `stack` (the technologies the user picked).
+    mode "resume": questions about the user's own resume."""
+
+    mode: Literal["category", "stack", "resume"] = "category"
+    category: str | None = None
+    stack: list[StackItem] = Field(default_factory=list, max_length=20)
     difficulty: Difficulty
     num_questions: int = Field(default=5, ge=3, le=10)
     topic: str | None = Field(default=None, max_length=100)
@@ -53,6 +64,7 @@ class MockReport(BaseModel):
 
 class MockSessionOut(BaseModel):
     id: uuid.UUID
+    mode: Literal["category", "stack", "resume"] = "category"
     category: str
     category_name: str
     difficulty: Difficulty
@@ -66,6 +78,7 @@ class MockSessionOut(BaseModel):
 
 class MockSessionSummary(BaseModel):
     id: uuid.UUID
+    mode: Literal["category", "stack", "resume"] = "category"
     category: str
     category_name: str
     difficulty: Difficulty

@@ -10,6 +10,7 @@ from app.core.rate_limit import consume_daily_quota, refund_daily_quota
 from app.core.topics import canonical_topic
 from app.models.mock_session import MockSession
 from app.models.question import Category
+from app.models.resume import Resume
 from app.routers.questions import Rag
 from app.schemas.attempt import AttemptResult
 from app.schemas.mock import (
@@ -65,10 +66,26 @@ async def _serve(mock: MockService, session: MockSession, user_id: int, index: i
 @router.post("/start", response_model=MockQuestion, status_code=status.HTTP_201_CREATED)
 async def start(body: MockStartRequest, user: CurrentUser, db: DbSession, redis: RedisDep, mock: Mock):
     """Create a mock interview and return its first question."""
+    plan = None
     try:
-        category = await mock.rag.get_category(body.category)
-    except CategoryNotFoundError:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Unknown category '{body.category}'") from None
+        if body.mode == "category":
+            if not body.category:
+                raise HTTPException(422, "Choose a category.")
+            category = await mock.rag.get_category(body.category)
+        elif body.mode == "stack":
+            if not body.stack:
+                raise HTTPException(422, "Pick at least one technology for your stack.")
+            plan = []
+            for item in body.stack:  # validate every pick up front
+                picked = await mock.rag.get_category(item.category)
+                plan.append({"category": picked.slug, "topic": canonical_topic(picked.slug, item.topic)})
+            category = await mock.rag.get_category("mixed", listed_only=False)
+        else:
+            if not await db.scalar(select(Resume.id).where(Resume.user_id == user.id)):
+                raise HTTPException(status.HTTP_404_NOT_FOUND, "Upload your resume first.")
+            category = await mock.rag.get_category("resume", listed_only=False)
+    except CategoryNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Unknown category '{exc}'") from None
 
     charge = user.role != "admin"
     if charge:
@@ -79,8 +96,14 @@ async def start(body: MockStartRequest, user: CurrentUser, db: DbSession, redis:
         category_id=category.id,
         difficulty=body.difficulty.value,
         num_questions=body.num_questions,
-        topic=canonical_topic(category.slug, body.topic) if body.topic and body.topic.strip() else None,
+        topic=(
+            canonical_topic(category.slug, body.topic)
+            if body.mode == "category" and body.topic and body.topic.strip()
+            else None
+        ),
         use_web_search=body.use_web_search,
+        mode=body.mode,
+        plan_json=plan,
         question_ids=[],
     )
     db.add(session)
@@ -144,7 +167,7 @@ async def list_sessions(user: CurrentUser, db: DbSession, limit: int = Query(20,
     )
     return [
         MockSessionSummary(
-            id=s.id, category=c.slug, category_name=c.name, difficulty=s.difficulty, status=s.status,
+            id=s.id, mode=s.mode, category=c.slug, category_name=c.name, difficulty=s.difficulty, status=s.status,
             num_questions=s.num_questions,
             overall_score=(s.report_json or {}).get("overall_score"),
             started_at=s.started_at,
@@ -158,7 +181,7 @@ async def get_session(session_id: uuid.UUID, user: CurrentUser, mock: Mock):
     session = await _owned_or_404(mock, session_id, user.id)
     category = await mock.category_of(session)
     return MockSessionOut(
-        id=session.id, category=category.slug, category_name=category.name,
+        id=session.id, mode=session.mode, category=category.slug, category_name=category.name,
         difficulty=session.difficulty, status=session.status, num_questions=session.num_questions,
         questions_served=len(session.question_ids or []), started_at=session.started_at,
         finished_at=session.finished_at,

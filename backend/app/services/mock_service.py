@@ -14,8 +14,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.attempt import Attempt
 from app.models.mock_session import MockSession
 from app.models.question import Category, Question
+from app.models.resume import Resume
 from app.schemas.mock import MockReport, ReportRow
 from app.services.rag_service import RagService
+from app.services.resume_service import generate_resume_question
 from app.services.scoring import suggest_next_difficulty
 
 LOCK_TIMEOUT_SEC = 120
@@ -117,18 +119,37 @@ class MockService:
             if index > len(served):
                 raise MockSessionError("Answer the current question first.")
 
-            category = await self.category_of(session)
-            question = await self.rag.pick_unseen(user_id, category, session.difficulty, session.topic)
-            origin = "pool"
-            if question is None:
-                question = await self.rag.generate_question(
-                    user_id, category, session.difficulty, session.topic, session.use_web_search
-                )
-                origin = "generated"
+            question, origin = await self._new_question(session, user_id, index)
             # Reassign (not append) so SQLAlchemy sees the ARRAY change.
             session.question_ids = [*served, question.id]
             await self.db.commit()
             return question, origin
+
+    async def _new_question(self, session: MockSession, user_id: int, index: int) -> tuple[Question, str]:
+        if session.mode == "resume":
+            resume = await self.db.scalar(select(Resume).where(Resume.user_id == user_id))
+            if resume is None:
+                raise MockSessionError("Your resume was deleted; upload it again to continue.")
+            question, _ = await generate_resume_question(
+                self.db, self.rag.ai, self.rag.embed, user_id, resume, session.difficulty
+            )
+            return question, "generated"
+
+        if session.mode == "stack" and session.plan_json:
+            pick = session.plan_json[index % len(session.plan_json)]
+            category = await self.rag.get_category(pick["category"])
+            topic = pick["topic"]
+        else:
+            category = await self.category_of(session)
+            topic = session.topic
+
+        question = await self.rag.pick_unseen(user_id, category, session.difficulty, topic)
+        if question is not None:
+            return question, "pool"
+        question = await self.rag.generate_question(
+            user_id, category, session.difficulty, topic, session.use_web_search
+        )
+        return question, "generated"
 
     async def finish(self, session: MockSession) -> MockReport:
         if session.status == "finished" and session.report_json:

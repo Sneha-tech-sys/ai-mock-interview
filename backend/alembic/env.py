@@ -9,6 +9,7 @@ import app.models  # noqa: F401  (registers all tables on Base.metadata)
 from alembic import context
 from app.core.config import get_settings
 from app.db.base import Base
+from app.db.options import connect_args
 
 config = context.config
 if config.config_file_name is not None:
@@ -42,6 +43,7 @@ async def run_async_migrations() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=connect_args(get_settings().DB_POOLER_MODE),
     )
     async with connectable.connect() as connection:
         await connection.run_sync(do_run_migrations)
