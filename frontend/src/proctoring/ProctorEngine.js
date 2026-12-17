@@ -32,6 +32,7 @@ export default class ProctorEngine {
     this.lastFired = {};
     this.bigMoves = [];
     this.lastCentre = null;
+    this.detectErrors = 0;
     this.voiceFloor = null;
     this.flushing = null;
     this.listeners = [];
@@ -60,6 +61,10 @@ export default class ProctorEngine {
         this.#setStatus({ detector: "ready" });
       })
       .catch(() => this.#setStatus({ detector: "unavailable" }));
+    // Check frames from now on, so the pre-check screen can confirm a face is visible.
+    // Until start() this only updates the face count: nothing is warned or reported.
+    clearInterval(this.tick);
+    this.tick = setInterval(() => this.#detect(), TUNING.detectEveryMs);
     return this.stream;
   }
 
@@ -111,6 +116,7 @@ export default class ProctorEngine {
     this.#listen(window, "keydown", this.#onKey, true);
     this.#listen(window, "online", this.#onOnline);
     this.#listen(window, "offline", () => this.#setStatus({ online: false }));
+    clearInterval(this.tick);
     this.tick = setInterval(() => this.#detect(), TUNING.detectEveryMs);
     this.flushTimer = setInterval(() => this.flush(), TUNING.flushEveryMs);
     this.#setStatus({ fullscreen: Boolean(document.fullscreenElement) });
@@ -182,10 +188,17 @@ export default class ProctorEngine {
     let frame;
     try {
       frame = analyseFrame(this.detector, v, now, TUNING.yawRatio);
+      this.detectErrors = 0;
     } catch {
+      // A detector that keeps failing (e.g. GPU context lost) mustn't block the interview.
+      if (++this.detectErrors >= 10) {
+        this.detector = null;
+        this.#setStatus({ detector: "unavailable", faces: null });
+      }
       return;
     }
     if (frame.faces !== this.status.faces) this.#setStatus({ faces: frame.faces });
+    if (!this.running) return; // pre-check: only show the face count
     this.#condition("no_face", frame.faces === 0, TUNING.noFaceAfterMs, now);
     this.#condition("multiple_faces", frame.faces > 1, TUNING.multipleFacesAfterMs, now);
     this.#condition("looking_away", frame.faces === 1 && frame.turned, TUNING.lookingAwayAfterMs, now);
