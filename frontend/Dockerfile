@@ -9,7 +9,7 @@ ARG VITE_API_URL=/api
 ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 
-FROM nginx:1.29-alpine
+FROM nginx:1.31-alpine
 # Where nginx forwards /api/* to. Override at runtime: -e BACKEND_URL=http://backend:8000
 ENV BACKEND_URL=http://backend:8000
 # Trusted proxy in front of nginx and the header carrying the visitor's IP.
